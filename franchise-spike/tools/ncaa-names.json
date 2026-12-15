@@ -1,0 +1,320 @@
+{
+ "note": "NCAA names (Sean, 2026-11-22), by FHM's team name: the name, the game's abbreviation (3 letters at most: a 4th runs out of the score box) and the banner name (letters, spaces and '.' only; 72 pixels wide at most).",
+ "teams": {
+  "Air Force": {
+   "name": "Air Force",
+   "abbr": "AF",
+   "banner": "Air Force"
+  },
+  "Alaska": {
+   "name": "Alaska",
+   "abbr": "UAF",
+   "banner": "Alaska"
+  },
+  "Alaska-Anchorage": {
+   "name": "Alaska Anchorage",
+   "abbr": "UAA",
+   "banner": "AK Anch."
+  },
+  "Arizona State": {
+   "name": "Arizona State",
+   "abbr": "ASU",
+   "banner": "AZ State"
+  },
+  "Army": {
+   "name": "Army",
+   "abbr": "AWP",
+   "banner": "Army"
+  },
+  "Augustana": {
+   "name": "Augustana",
+   "abbr": "AUG",
+   "banner": "Augustana"
+  },
+  "Bemidji State": {
+   "name": "Bemidji State",
+   "abbr": "BSU",
+   "banner": "Bemidji St."
+  },
+  "Bentley": {
+   "name": "Bentley",
+   "abbr": "BEN",
+   "banner": "Bentley"
+  },
+  "Boston College": {
+   "name": "Boston College",
+   "abbr": "BC",
+   "banner": "Boston C."
+  },
+  "Boston University": {
+   "name": "Boston University",
+   "abbr": "BU",
+   "banner": "Boston U."
+  },
+  "Bowling Green": {
+   "name": "Bowling Green",
+   "abbr": "BGS",
+   "banner": "B. Green"
+  },
+  "Brown": {
+   "name": "Brown",
+   "abbr": "BRN",
+   "banner": "Brown"
+  },
+  "Canisius": {
+   "name": "Canisius",
+   "abbr": "CAN",
+   "banner": "Canisius"
+  },
+  "Clarkson": {
+   "name": "Clarkson",
+   "abbr": "CLK",
+   "banner": "Clarkson"
+  },
+  "Colgate": {
+   "name": "Colgate",
+   "abbr": "COL",
+   "banner": "Colgate"
+  },
+  "Colorado College": {
+   "name": "Colorado College",
+   "abbr": "CC",
+   "banner": "CO College"
+  },
+  "Cornell": {
+   "name": "Cornell",
+   "abbr": "COR",
+   "banner": "Cornell"
+  },
+  "Dartmouth": {
+   "name": "Dartmouth",
+   "abbr": "DAR",
+   "banner": "Dartmouth"
+  },
+  "Denver": {
+   "name": "Denver",
+   "abbr": "DEN",
+   "banner": "Denver"
+  },
+  "Ferris State": {
+   "name": "Ferris State",
+   "abbr": "FSU",
+   "banner": "Ferris St."
+  },
+  "Harvard": {
+   "name": "Harvard",
+   "abbr": "HU",
+   "banner": "Harvard"
+  },
+  "Holy Cross": {
+   "name": "Holy Cross",
+   "abbr": "HC",
+   "banner": "Holy Cross"
+  },
+  "Lake Superior": {
+   "name": "Lake Superior State",
+   "abbr": "LSS",
+   "banner": "Lake State"
+  },
+  "Lindenwood": {
+   "name": "Lindenwood",
+   "abbr": "LIN",
+   "banner": "Lindenwood"
+  },
+  "Long Island University": {
+   "name": "Long Island",
+   "abbr": "LIU",
+   "banner": "Long Island"
+  },
+  "Maine": {
+   "name": "Maine",
+   "abbr": "ME",
+   "banner": "Maine"
+  },
+  "UMass": {
+   "name": "Massachusetts",
+   "abbr": "UMA",
+   "banner": "UMass"
+  },
+  "Merrimack": {
+   "name": "Merrimack",
+   "abbr": "MC",
+   "banner": "Merrimack"
+  },
+  "Miami": {
+   "name": "Miami (Ohio)",
+   "abbr": "MOH",
+   "banner": "Miami"
+  },
+  "Michigan": {
+   "name": "Michigan",
+   "abbr": "MI",
+   "banner": "Michigan"
+  },
+  "Michigan State": {
+   "name": "Michigan State",
+   "abbr": "MSU",
+   "banner": "MI State"
+  },
+  "Michigan Tech": {
+   "name": "Michigan Tech",
+   "abbr": "MTU",
+   "banner": "MI Tech"
+  },
+  "Minnesota": {
+   "name": "Minnesota",
+   "abbr": "MN",
+   "banner": "Minnesota"
+  },
+  "Minnesota-Duluth": {
+   "name": "Minnesota Duluth",
+   "abbr": "UMD",
+   "banner": "MN Duluth"
+  },
+  "Minnesota State": {
+   "name": "Minnesota State",
+   "abbr": "MNS",
+   "banner": "MN State"
+  },
+  "New Hampshire": {
+   "name": "New Hampshire",
+   "abbr": "UNH",
+   "banner": "N. Hampshire"
+  },
+  "Niagara": {
+   "name": "Niagara",
+   "abbr": "NIA",
+   "banner": "Niagara"
+  },
+  "North Dakota": {
+   "name": "North Dakota",
+   "abbr": "UND",
+   "banner": "NoDak"
+  },
+  "Northeastern": {
+   "name": "Northeastern",
+   "abbr": "NEU",
+   "banner": "N.Eastern"
+  },
+  "Northern Michigan": {
+   "name": "Northern Michigan",
+   "abbr": "NMU",
+   "banner": "N. Michigan"
+  },
+  "Notre Dame": {
+   "name": "Notre Dame",
+   "abbr": "ND",
+   "banner": "Notre Dame"
+  },
+  "Ohio State": {
+   "name": "Ohio State",
+   "abbr": "OSU",
+   "banner": "Ohio State"
+  },
+  "Nebraska-Omaha": {
+   "name": "Omaha",
+   "abbr": "UNO",
+   "banner": "Omaha"
+  },
+  "Penn State": {
+   "name": "Penn State",
+   "abbr": "PSU",
+   "banner": "Penn State"
+  },
+  "Princeton": {
+   "name": "Princeton",
+   "abbr": "PU",
+   "banner": "Princeton"
+  },
+  "Providence": {
+   "name": "Providence",
+   "abbr": "PC",
+   "banner": "Providence"
+  },
+  "Quinnipiac": {
+   "name": "Quinnipiac",
+   "abbr": "QU",
+   "banner": "Quinnipiac"
+  },
+  "RPI": {
+   "name": "Rensselaer",
+   "abbr": "RPI",
+   "banner": "Rensselaer"
+  },
+  "RIT": {
+   "name": "Rochester I.T.",
+   "abbr": "RIT",
+   "banner": "RIT"
+  },
+  "Robert Morris": {
+   "name": "Robert Morris",
+   "abbr": "RMU",
+   "banner": "Rob. Morris"
+  },
+  "Sacred Heart": {
+   "name": "Sacred Heart",
+   "abbr": "SHU",
+   "banner": "Sac. Heart"
+  },
+  "St. Cloud State": {
+   "name": "St. Cloud State",
+   "abbr": "SCS",
+   "banner": "St. Cloud St."
+  },
+  "St. Lawrence": {
+   "name": "St. Lawrence",
+   "abbr": "SLU",
+   "banner": "St. Lawrence"
+  },
+  "St. Thomas": {
+   "name": "St. Thomas",
+   "abbr": "UST",
+   "banner": "St. Thomas"
+  },
+  "Stonehill": {
+   "name": "Stonehill",
+   "abbr": "STO",
+   "banner": "Stonehill"
+  },
+  "Connecticut": {
+   "name": "UConn",
+   "abbr": "UCN",
+   "banner": "UConn"
+  },
+  "UMass Lowell": {
+   "name": "UMass Lowell",
+   "abbr": "UML",
+   "banner": "Mass Lowell"
+  },
+  "Union": {
+   "name": "Union",
+   "abbr": "UC",
+   "banner": "Union"
+  },
+  "Vermont": {
+   "name": "Vermont",
+   "abbr": "UVM",
+   "banner": "Vermont"
+  },
+  "Western Michigan": {
+   "name": "Western Michigan",
+   "abbr": "WMU",
+   "banner": "W. Michigan"
+  },
+  "Wisconsin": {
+   "name": "Wisconsin",
+   "abbr": "WIS",
+   "banner": "Wisconsin"
+  },
+  "Yale": {
+   "name": "Yale",
+   "abbr": "YU",
+   "banner": "Yale"
+  },
+  "Maryville": {
+   "name": "Maryville",
+   "abbr": "MRY",
+   "banner": "Maryville"
+  }
+ }
+}

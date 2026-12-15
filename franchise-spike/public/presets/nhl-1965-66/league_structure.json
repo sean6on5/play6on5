@@ -1,0 +1,51 @@
+{
+  "file": "NHL94 Franchise league structure",
+  "format": 1,
+  "name": "NHL 1965-66",
+  "season": "1965-66",
+  "era": {
+    "goals": 2.85,
+    "shots": 31.1,
+    "savePct": 0.909
+  },
+  "conferences": [
+    {
+      "name": "NHL",
+      "divisions": [
+        "NHL"
+      ]
+    }
+  ],
+  "schedule": {
+    "gamesPerTeam": 70,
+    "gamesPerOpponent": {
+      "division": 14,
+      "conference": 3,
+      "nonConference": 2
+    },
+    "range": {
+      "division": [
+        14,
+        14
+      ],
+      "conference": [
+        3,
+        3
+      ],
+      "nonConference": [
+        2,
+        2
+      ]
+    },
+    "trimOrder": [
+      "division"
+    ],
+    "addOrder": [
+      "conference",
+      "division"
+    ],
+    "firstDay": "1965-10-23",
+    "lastDay": "1966-04-03",
+    "noGames": []
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "file": "NHL94 Franchise league structure",
+  "format": 1,
+  "name": "NHL 1950-51",
+  "season": "1950-51",
+  "conferences": [
+    {
+      "name": "NHL",
+      "divisions": [
+        "NHL"
+      ]
+    }
+  ],
+  "schedule": {
+    "gamesPerTeam": 70,
+    "gamesPerOpponent": {
+      "division": 14,
+      "conference": 3,
+      "nonConference": 2
+    },
+    "range": {
+      "division": [
+        14,
+        14
+      ],
+      "conference": [
+        3,
+        3
+      ],
+      "nonConference": [
+        2,
+        2
+      ]
+    },
+    "trimOrder": [
+      "division"
+    ],
+    "addOrder": [
+      "conference",
+      "division"
+    ],
+    "firstDay": "1950-10-11",
+    "lastDay": "1951-03-25",
+    "noGames": []
+  }
+}

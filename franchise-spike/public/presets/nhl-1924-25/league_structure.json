@@ -1,0 +1,46 @@
+{
+  "file": "NHL94 Franchise league structure",
+  "format": 1,
+  "name": "NHL 1924-25",
+  "season": "1924-25",
+  "conferences": [
+    {
+      "name": "NHL",
+      "divisions": [
+        "NHL"
+      ]
+    }
+  ],
+  "schedule": {
+    "gamesPerTeam": 30,
+    "gamesPerOpponent": {
+      "division": 6,
+      "conference": 3,
+      "nonConference": 2
+    },
+    "range": {
+      "division": [
+        6,
+        6
+      ],
+      "conference": [
+        3,
+        3
+      ],
+      "nonConference": [
+        2,
+        2
+      ]
+    },
+    "trimOrder": [
+      "division"
+    ],
+    "addOrder": [
+      "conference",
+      "division"
+    ],
+    "firstDay": "1924-11-29",
+    "lastDay": "1925-03-09",
+    "noGames": []
+  }
+}

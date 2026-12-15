@@ -1,0 +1,59 @@
+{
+  "file": "NHL94 Franchise league structure",
+  "format": 1,
+  "name": "NHL 2013-14",
+  "season": "2013-14",
+  "era": {
+    "goals": 2.52,
+    "shots": 28.8,
+    "savePct": 0.912
+  },
+  "conferences": [
+    {
+      "name": "Eastern",
+      "divisions": [
+        "Atlantic",
+        "Metropolitan"
+      ]
+    },
+    {
+      "name": "Western",
+      "divisions": [
+        "Central",
+        "Pacific"
+      ]
+    }
+  ],
+  "schedule": {
+    "gamesPerTeam": 82,
+    "gamesPerOpponent": {
+      "division": 5,
+      "conference": 3,
+      "nonConference": 2
+    },
+    "range": {
+      "division": [
+        4,
+        5
+      ],
+      "conference": [
+        3,
+        4
+      ],
+      "nonConference": [
+        2,
+        2
+      ]
+    },
+    "trimOrder": [
+      "division"
+    ],
+    "addOrder": [
+      "conference",
+      "division"
+    ],
+    "firstDay": "2013-10-01",
+    "lastDay": "2014-04-13",
+    "noGames": []
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "file": "NHL94 Franchise league structure",
+  "format": 1,
+  "name": "NHL 1983-84",
+  "season": "1983-84",
+  "era": {
+    "goals": 3.79,
+    "shots": 30.5,
+    "savePct": 0.876
+  },
+  "conferences": [
+    {
+      "name": "Wales",
+      "divisions": [
+        "Adams",
+        "Patrick"
+      ]
+    },
+    {
+      "name": "Campbell",
+      "divisions": [
+        "Norris",
+        "Smythe"
+      ]
+    }
+  ],
+  "schedule": {
+    "gamesPerTeam": 80,
+    "gamesPerOpponent": {
+      "division": 8,
+      "conference": 3,
+      "nonConference": 3
+    },
+    "range": {
+      "division": [
+        7,
+        8
+      ],
+      "conference": [
+        3,
+        3
+      ],
+      "nonConference": [
+        3,
+        3
+      ]
+    },
+    "trimOrder": [
+      "division"
+    ],
+    "addOrder": [
+      "conference",
+      "division"
+    ],
+    "firstDay": "1983-10-04",
+    "lastDay": "1984-04-01",
+    "noGames": []
+  }
+}

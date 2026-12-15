@@ -1,0 +1,61 @@
+{
+  "file": "NHL94 Franchise league structure",
+  "format": 1,
+  "name": "NHL 2004-05",
+  "season": "2004-05",
+  "era": {
+    "goals": 2.46,
+    "shots": 27.7,
+    "savePct": 0.911
+  },
+  "conferences": [
+    {
+      "name": "Eastern",
+      "divisions": [
+        "Northeast",
+        "Atlantic",
+        "Southeast"
+      ]
+    },
+    {
+      "name": "Western",
+      "divisions": [
+        "Central",
+        "Pacific",
+        "Northwest"
+      ]
+    }
+  ],
+  "schedule": {
+    "gamesPerTeam": 82,
+    "gamesPerOpponent": {
+      "division": 6,
+      "conference": 4,
+      "nonConference": 1
+    },
+    "range": {
+      "division": [
+        6,
+        6
+      ],
+      "conference": [
+        4,
+        4
+      ],
+      "nonConference": [
+        1,
+        2
+      ]
+    },
+    "trimOrder": [
+      "division"
+    ],
+    "addOrder": [
+      "conference",
+      "division"
+    ],
+    "firstDay": "2004-10-06",
+    "lastDay": "2005-04-03",
+    "noGames": []
+  }
+}

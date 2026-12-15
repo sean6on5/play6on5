@@ -1,0 +1,64 @@
+Key,School,Conference,Rival 1,Rival 2,Rival 3,State,NHL Potential,Tradition,Facilities,Academics
+UAF,Alaska,Independents,Alaska Anchorage,,,AK,C,C,C,D
+UAA,Alaska Anchorage,Independents,Alaska,,,AK,C,C,C,D
+AF,Air Force,Atlantic Hockey,Army,Colorado College,,CO,F,B,A,A
+ASU,Arizona State,NCHC,Denver,,,AZ,B,C,A,C
+AWP,Army,Atlantic Hockey,Air Force,,,NY,F,B,A,A
+AUG,Augustana,CCHA,Minnesota State,,,SD,D,D,C,C
+BSU,Bemidji State,CCHA,Minnesota State,,,MN,C,C,D,D
+BEN,Bentley,Atlantic Hockey,Holy Cross,,,MA,D,C,C,B
+BC,Boston College,Hockey East,Boston University,Notre Dame,,MA,S,S,S,A
+BU,Boston University,Hockey East,Boston College,Northeastern,Maine,MA,S,S,A,A
+BGS,Bowling Green,CCHA,Miami (Ohio),,,OH,C,B,B,D
+BRN,Brown,ECAC,Harvard,,,RI,C,B,B,S
+CAN,Canisius,Atlantic Hockey,Niagara,,,NY,F,D,D,D
+CLK,Clarkson,ECAC,St. Lawrence,,,NY,C,B,D,B
+COL,Colgate,ECAC,Cornell,,,NY,C,C,C,A
+CC,Colorado College,NCHC,Denver,Air Force,,CO,A,B,B,B
+COR,Cornell,ECAC,Harvard,,,NY,B,A,B,S
+DAR,Dartmouth,ECAC,Harvard,New Hampshire,,NH,C,C,B,S
+DEN,Denver,NCHC,Colorado College,North Dakota,,CO,S,S,A,A
+FSU,Ferris State,CCHA,Michigan Tech,,,MI,D,D,D,F
+HU,Harvard,ECAC,Cornell,Boston University,,MA,B,A,A,S
+HC,Holy Cross,Atlantic Hockey,Bentley,Boston University,,MA,D,C,B,B
+LSS,Lake Superior State,CCHA,Northern Michigan,,,MI,D,C,F,F
+LIN,Lindenwood,Independents,Maryville,,,MO,F,F,D,D
+LIU,Long Island,Independents,Stonehill,,,NY,F,D,D,F
+ME,Maine,Hockey East,New Hampshire,Boston University,,ME,A,A,A,D
+MRY,Maryville,Independents,Lindenwood,,,MO,F,F,F,D
+UMA,Massachusetts,Hockey East,Boston College,UMass Lowell,,MA,A,C,A,C
+MC,Merrimack,Hockey East,UMass Lowell,,,MA,C,C,C,C
+MOH,Miami (Ohio),NCHC,Bowling Green,,,OH,C,C,B,B
+MI,Michigan,Big 10,Michigan State,Minnesota,Western Michigan,MI,S,A,S,A
+MSU,Michigan State,Big 10,Michigan,,,MI,S,S,S,B
+MTU,Michigan Tech,CCHA,Northern Michigan,,,MI,C,B,D,C
+MN,Minnesota,Big 10,North Dakota,Wisconsin,,MN,S,S,S,B
+UMD,Minnesota Duluth,NCHC,Minnesota,St. Cloud State,,MN,B,A,B,D
+MNS,Minnesota State,CCHA,Minnesota,,,MN,C,C,D,D
+UNH,New Hampshire,Hockey East,Maine,Vermont,,NH,B,B,B,C
+NIA,Niagara,Atlantic Hockey,Canisius,,,NY,F,D,C,D
+UND,North Dakota,NCHC,Minnesota,Wisconsin,,ND,S,S,A,D
+NEU,Northeastern,Hockey East,Boston University,,,MA,A,B,A,B
+NMU,Northern Michigan,CCHA,Michigan Tech,Lake Superior State,,MI,D,C,D,D
+ND,Notre Dame,Big 10,Michigan,Boston College,,IN,B,C,A,A
+OSU,Ohio State,Big 10,Michigan,,,OH,B,C,A,B
+UNO,Omaha,NCHC,North Dakota,,,NE,C,C,C,D
+PSU,Penn State,Big 10,Ohio State,Michigan,,PA,B,C,A,B
+PU,Princeton,ECAC,Harvard,,,NJ,C,C,B,S
+PC,Providence,Hockey East,Boston College,,,RI,A,B,A,B
+QU,Quinnipiac,ECAC,Yale,,,CT,A,B,B,B
+RPI,Rensselaer,ECAC,Union,,,NY,C,B,D,A
+RMU,Robert Morris,Atlantic Hockey,Niagara,,,PA,F,F,D,D
+RIT,Rochester I.T.,Atlantic Hockey,Niagara,,,NY,D,C,B,B
+SHU,Sacred Heart,Atlantic Hockey,Quinnipiac,,,CT,D,C,B,D
+SCS,St. Cloud State,NCHC,North Dakota,Minnesota,,MN,A,B,B,F
+SLU,St. Lawrence,ECAC,Clarkson,,,NY,D,C,D,B
+UST,St. Thomas,NCHC,Minnesota State,,,MN,C,D,C,C
+STO,Stonehill,Independents,Long Island,,,MA,D,F,D,C
+UCN,UConn,Hockey East,UMass,Quinnipiac,,CT,B,D,S,C
+UML,UMass Lowell,Hockey East,UMass,Merrimack,,MA,B,B,C,D
+UC,Union,ECAC,Rensselaer,,,NY,D,B,D,B
+UVM,Vermont,Hockey East,New Hampshire,,,VT,C,C,C,D
+WMU,Western Michigan,NCHC,Michigan,,,MI,B,B,B,D
+WIS,Wisconsin,Big 10,North Dakota,Minnesota,,WI,A,A,A,B
+YU,Yale,ECAC,Harvard,Quinnipiac,,CT,C,B,B,S

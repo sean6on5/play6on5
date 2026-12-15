@@ -1,0 +1,59 @@
+{
+  "file": "NHL94 Franchise league structure",
+  "format": 1,
+  "name": "NHL 2020-21",
+  "season": "2020-21",
+  "era": {
+    "goals": 2.8,
+    "shots": 31,
+    "savePct": 0.91
+  },
+  "conferences": [
+    {
+      "name": "Eastern",
+      "divisions": [
+        "Atlantic",
+        "Metropolitan"
+      ]
+    },
+    {
+      "name": "Western",
+      "divisions": [
+        "Central",
+        "Pacific"
+      ]
+    }
+  ],
+  "schedule": {
+    "gamesPerTeam": 56,
+    "gamesPerOpponent": {
+      "division": 0,
+      "conference": 0,
+      "nonConference": 0
+    },
+    "range": {
+      "division": [
+        0,
+        10
+      ],
+      "conference": [
+        0,
+        9
+      ],
+      "nonConference": [
+        0,
+        10
+      ]
+    },
+    "trimOrder": [
+      "division"
+    ],
+    "addOrder": [
+      "conference",
+      "division"
+    ],
+    "firstDay": "2020-12-16",
+    "lastDay": "2021-04-21",
+    "noGames": []
+  }
+}

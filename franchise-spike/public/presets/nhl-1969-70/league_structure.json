@@ -1,0 +1,52 @@
+{
+  "file": "NHL94 Franchise league structure",
+  "format": 1,
+  "name": "NHL 1969-70",
+  "season": "1969-70",
+  "era": {
+    "goals": 2.95,
+    "shots": 32.2,
+    "savePct": 0.908
+  },
+  "conferences": [
+    {
+      "name": "NHL",
+      "divisions": [
+        "East",
+        "West"
+      ]
+    }
+  ],
+  "schedule": {
+    "gamesPerTeam": 76,
+    "gamesPerOpponent": {
+      "division": 8,
+      "conference": 6,
+      "nonConference": 2
+    },
+    "range": {
+      "division": [
+        8,
+        8
+      ],
+      "conference": [
+        6,
+        6
+      ],
+      "nonConference": [
+        2,
+        2
+      ]
+    },
+    "trimOrder": [
+      "division"
+    ],
+    "addOrder": [
+      "conference",
+      "division"
+    ],
+    "firstDay": "1969-10-11",
+    "lastDay": "1970-04-05",
+    "noGames": []
+  }
+}

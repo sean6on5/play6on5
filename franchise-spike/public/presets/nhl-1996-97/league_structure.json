@@ -1,0 +1,59 @@
+{
+  "file": "NHL94 Franchise league structure",
+  "format": 1,
+  "name": "NHL 1996-97",
+  "season": "1996-97",
+  "era": {
+    "goals": 3.04,
+    "shots": 29.9,
+    "savePct": 0.898
+  },
+  "conferences": [
+    {
+      "name": "Eastern",
+      "divisions": [
+        "Northeast",
+        "Atlantic"
+      ]
+    },
+    {
+      "name": "Western",
+      "divisions": [
+        "Central",
+        "Pacific"
+      ]
+    }
+  ],
+  "schedule": {
+    "gamesPerTeam": 82,
+    "gamesPerOpponent": {
+      "division": 5,
+      "conference": 4,
+      "nonConference": 2
+    },
+    "range": {
+      "division": [
+        5,
+        6
+      ],
+      "conference": [
+        4,
+        4
+      ],
+      "nonConference": [
+        2,
+        2
+      ]
+    },
+    "trimOrder": [
+      "division"
+    ],
+    "addOrder": [
+      "conference",
+      "division"
+    ],
+    "firstDay": "1996-10-04",
+    "lastDay": "1997-04-13",
+    "noGames": []
+  }
+}

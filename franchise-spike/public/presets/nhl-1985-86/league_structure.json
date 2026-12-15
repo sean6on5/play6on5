@@ -1,0 +1,59 @@
+{
+  "file": "NHL94 Franchise league structure",
+  "format": 1,
+  "name": "NHL 1985-86",
+  "season": "1985-86",
+  "era": {
+    "goals": 3.78,
+    "shots": 30.2,
+    "savePct": 0.875
+  },
+  "conferences": [
+    {
+      "name": "Wales",
+      "divisions": [
+        "Adams",
+        "Patrick"
+      ]
+    },
+    {
+      "name": "Campbell",
+      "divisions": [
+        "Norris",
+        "Smythe"
+      ]
+    }
+  ],
+  "schedule": {
+    "gamesPerTeam": 80,
+    "gamesPerOpponent": {
+      "division": 8,
+      "conference": 3,
+      "nonConference": 3
+    },
+    "range": {
+      "division": [
+        7,
+        8
+      ],
+      "conference": [
+        3,
+        3
+      ],
+      "nonConference": [
+        3,
+        3
+      ]
+    },
+    "trimOrder": [
+      "division"
+    ],
+    "addOrder": [
+      "conference",
+      "division"
+    ],
+    "firstDay": "1985-10-10",
+    "lastDay": "1986-04-06",
+    "noGames": []
+  }
+}

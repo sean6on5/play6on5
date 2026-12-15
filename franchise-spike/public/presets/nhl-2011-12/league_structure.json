@@ -1,0 +1,61 @@
+{
+  "file": "NHL94 Franchise league structure",
+  "format": 1,
+  "name": "NHL 2011-12",
+  "season": "2011-12",
+  "era": {
+    "goals": 2.61,
+    "shots": 30,
+    "savePct": 0.913
+  },
+  "conferences": [
+    {
+      "name": "Eastern",
+      "divisions": [
+        "Northeast",
+        "Atlantic",
+        "Southeast"
+      ]
+    },
+    {
+      "name": "Western",
+      "divisions": [
+        "Central",
+        "Pacific",
+        "Northwest"
+      ]
+    }
+  ],
+  "schedule": {
+    "gamesPerTeam": 82,
+    "gamesPerOpponent": {
+      "division": 6,
+      "conference": 4,
+      "nonConference": 1
+    },
+    "range": {
+      "division": [
+        6,
+        6
+      ],
+      "conference": [
+        4,
+        4
+      ],
+      "nonConference": [
+        1,
+        2
+      ]
+    },
+    "trimOrder": [
+      "division"
+    ],
+    "addOrder": [
+      "conference",
+      "division"
+    ],
+    "firstDay": "2011-10-06",
+    "lastDay": "2012-04-07",
+    "noGames": []
+  }
+}

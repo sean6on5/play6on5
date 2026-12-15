@@ -1,0 +1,59 @@
+{
+  "file": "NHL94 Franchise league structure",
+  "format": 1,
+  "name": "NHL 1987-88",
+  "season": "1987-88",
+  "era": {
+    "goals": 3.57,
+    "shots": 29.7,
+    "savePct": 0.88
+  },
+  "conferences": [
+    {
+      "name": "Wales",
+      "divisions": [
+        "Adams",
+        "Patrick"
+      ]
+    },
+    {
+      "name": "Campbell",
+      "divisions": [
+        "Norris",
+        "Smythe"
+      ]
+    }
+  ],
+  "schedule": {
+    "gamesPerTeam": 80,
+    "gamesPerOpponent": {
+      "division": 8,
+      "conference": 3,
+      "nonConference": 3
+    },
+    "range": {
+      "division": [
+        7,
+        8
+      ],
+      "conference": [
+        3,
+        3
+      ],
+      "nonConference": [
+        3,
+        3
+      ]
+    },
+    "trimOrder": [
+      "division"
+    ],
+    "addOrder": [
+      "conference",
+      "division"
+    ],
+    "firstDay": "1987-10-08",
+    "lastDay": "1988-04-03",
+    "noGames": []
+  }
+}

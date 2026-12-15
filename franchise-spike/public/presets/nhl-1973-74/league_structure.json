@@ -1,0 +1,52 @@
+{
+  "file": "NHL94 Franchise league structure",
+  "format": 1,
+  "name": "NHL 1973-74",
+  "season": "1973-74",
+  "era": {
+    "goals": 3.24,
+    "shots": 31.1,
+    "savePct": 0.896
+  },
+  "conferences": [
+    {
+      "name": "NHL",
+      "divisions": [
+        "East",
+        "West"
+      ]
+    }
+  ],
+  "schedule": {
+    "gamesPerTeam": 78,
+    "gamesPerOpponent": {
+      "division": 5,
+      "conference": 5,
+      "nonConference": 2
+    },
+    "range": {
+      "division": [
+        5,
+        6
+      ],
+      "conference": [
+        5,
+        5
+      ],
+      "nonConference": [
+        2,
+        2
+      ]
+    },
+    "trimOrder": [
+      "division"
+    ],
+    "addOrder": [
+      "conference",
+      "division"
+    ],
+    "firstDay": "1973-10-10",
+    "lastDay": "1974-04-07",
+    "noGames": []
+  }
+}

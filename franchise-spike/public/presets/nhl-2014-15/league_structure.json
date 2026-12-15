@@ -1,0 +1,59 @@
+{
+  "file": "NHL94 Franchise league structure",
+  "format": 1,
+  "name": "NHL 2014-15",
+  "season": "2014-15",
+  "era": {
+    "goals": 2.55,
+    "shots": 29.6,
+    "savePct": 0.914
+  },
+  "conferences": [
+    {
+      "name": "Eastern",
+      "divisions": [
+        "Atlantic",
+        "Metropolitan"
+      ]
+    },
+    {
+      "name": "Western",
+      "divisions": [
+        "Central",
+        "Pacific"
+      ]
+    }
+  ],
+  "schedule": {
+    "gamesPerTeam": 82,
+    "gamesPerOpponent": {
+      "division": 5,
+      "conference": 3,
+      "nonConference": 2
+    },
+    "range": {
+      "division": [
+        4,
+        5
+      ],
+      "conference": [
+        2,
+        3
+      ],
+      "nonConference": [
+        2,
+        2
+      ]
+    },
+    "trimOrder": [
+      "division"
+    ],
+    "addOrder": [
+      "conference",
+      "division"
+    ],
+    "firstDay": "2014-10-08",
+    "lastDay": "2015-04-11",
+    "noGames": []
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "file": "NHL94 Franchise league structure",
+  "format": 1,
+  "name": "NHL 2025-26",
+  "season": "2025-26",
+  "era": {
+    "goals": 2.81,
+    "shots": 28.1,
+    "savePct": 0.9
+  },
+  "conferences": [
+    {
+      "name": "Eastern",
+      "divisions": [
+        "Atlantic",
+        "Metropolitan"
+      ]
+    },
+    {
+      "name": "Western",
+      "divisions": [
+        "Central",
+        "Pacific"
+      ]
+    }
+  ],
+  "schedule": {
+    "gamesPerTeam": 82,
+    "gamesPerOpponent": {
+      "division": 4,
+      "conference": 3,
+      "nonConference": 2
+    },
+    "range": {
+      "division": [
+        3,
+        4
+      ],
+      "conference": [
+        3,
+        3
+      ],
+      "nonConference": [
+        2,
+        2
+      ]
+    },
+    "trimOrder": [
+      "division"
+    ],
+    "addOrder": [
+      "conference",
+      "division"
+    ],
+    "firstDay": "2025-10-07",
+    "lastDay": "2026-04-16",
+    "noGames": []
+  }
+}

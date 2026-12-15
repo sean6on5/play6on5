@@ -1,0 +1,250 @@
+2026-27 (live): NHL rosters of 2026-12-14
+Found: 672 from the league file's rosters, 47 from the league file's prospects, 84 from the FHM export, 3 not found (depth ratings), 4 from the league file's free agents
+
+Moves:
+ANA extra (to its prospects): Jeff Malott
+ANA extra (to its prospects): Tim Washe
+ANA from the FHM export: Anton Wahlberg
+ANA from the FHM export: Tim Washe
+ANA from the FHM export: Tyson Hinds
+ANA to the minors: Nick Jensen
+ANA to the minors: Nikita Klepov
+ANA to the minors: Travis Mitchell
+BOS extra (to its prospects): Connor Clifton
+BOS extra (to its prospects): Jordan Harris
+BOS extra (to its prospects): Mark Kastelic
+BOS extra (to its prospects): Sean Kuraly
+BOS from the FHM export: Alex Steeves
+BOS from the FHM export: Ivan Ivan
+BOS from the FHM export: Jonathan Aspirot
+BUF extra (to its prospects): Beck Malenstyn
+BUF extra (to its prospects): Conor Timmins
+BUF extra (to its prospects): Louis Crevier
+BUF from NYR: Braden Schneider
+BUF from the FHM export: Louis Crevier
+BUF from the FHM export: Sam Carrick
+CAR extra (to its prospects): Nicolas Deslauriers
+CAR from the FHM export: Nicolas Deslauriers
+CBJ extra (to its prospects): Mikael Pyyhtiä
+CBJ extra (to its prospects): Ryan Lomberg
+CBJ from the FHM export: Erik Gudbranson
+CBJ from the FHM export: Jack Williams
+CBJ from the FHM export: Mikael Pyyhtiä
+CBJ to the minors: Danton Heinen
+CBJ to the minors: Emil Andrae
+CGY extra (to its prospects): Adam Klapka
+CGY extra (to its prospects): Andreas Englund
+CGY extra (to its prospects): Brennan Othmann
+CGY extra (to its prospects): Zach Whitecloud
+CGY from the FHM export: Adam Klapka
+CGY from the FHM export: Alex Nylander
+CGY from the FHM export: Andreas Englund
+CGY from the FHM export: Aydar Suniev
+CGY from the FHM export: Brayden Pachal
+CGY to the minors: Samuel Honzek
+CHI extra (to its prospects): Alex Vlasic
+CHI extra (to its prospects): Cole Smith
+CHI extra (to its prospects): Dillon Boucher
+CHI extra (to its prospects): Luke Glendening
+CHI from the FHM export: Dillon Boucher
+CHI from the FHM export: Drew Commesso
+CHI from the FHM export: Landon Slaggert
+CHI from the free agents: Luke Glendening
+CHI to the minors: Arvid Söderblom
+CHI to the minors: Nick Lardis
+CHI to the minors: Ryan Ellis
+COL extra (to its prospects): Noah Juulsen
+COL from CAR: Mike Reilly
+DAL extra (to its prospects): Kyle Burroughs
+DAL extra (to its prospects): Oskar Bäck
+DAL extra (to its prospects): Radek Faksa
+DAL from the FHM export: Kyle Burroughs
+DAL from the free agents: David Perron
+DET extra (to its prospects): Michael Rasmussen
+DET extra (to its prospects): Michal Postava
+DET from MTL: Kirby Dach
+DET from MTL: Sam Montembeault
+DET from the FHM export: Michal Postava
+DET to the minors: Axel Sandin Pellikka
+DET to the minors: Jacob Bernard-Docker
+EDM extra (to its prospects): Alec Regula
+EDM extra (to its prospects): Mathieu Joseph
+EDM extra (to its prospects): Mattias Janmark
+EDM extra (to its prospects): Max Jones
+EDM from the FHM export: Alec Regula
+EDM from the FHM export: Alex Formenton
+EDM from the FHM export: Filip Hållander
+EDM from the FHM export: Max Jones
+EDM from the FHM export: Ty Emberson
+EDM from the FHM export: Viljami Marjala
+EDM to the minors: Isaac Howard
+EDM to the minors: Matthew Savoie
+FLA extra (to its prospects): Jonah Gadjovich
+FLA from the FHM export: Bokondji Imama
+FLA from the FHM export: Garnet Hathaway
+FLA from the FHM export: Jonah Gadjovich
+FLA to the minors: Cole Schwindt
+FLA to the minors: Sam Lafferty
+LAK extra (to its prospects): Samuel Helenius
+LAK from the FHM export: Andre Lee
+MIN extra (to its prospects): Matt Kiersted
+MIN extra (to its prospects): Michael McCarron
+MIN from the FHM export: Matt Kiersted
+MIN from the FHM export: Zach Bogosian
+MIN to the minors: Calvin Pickard
+MTL extra (to its prospects): Arber Xhekaj
+MTL extra (to its prospects): Florian Xhekaj
+MTL extra (to its prospects): Owen Beck
+MTL from DET: Dylan Larkin
+MTL from the FHM export: Florian Xhekaj
+NJD extra (to its prospects): Ben Steeves
+NJD extra (to its prospects): Brenden Dillon
+NJD extra (to its prospects): Ethan Edwards
+NJD extra (to its prospects): Jesper Boqvist
+NJD extra (to its prospects): Lenni Hämeenaho
+NJD from WPG: Connor Hellebuyck
+NJD from the FHM export: Ethan Edwards
+NJD from the FHM export: Marc McLaughlin
+NJD to the minors: Rémi Poirier
+NSH extra (to its prospects): Adam Edström
+NSH from MIN: Daemon Hunt
+NSH from SEA: Shane Wright
+NSH from WPG: Nino Niederreiter
+NSH from the FHM export: Jayden Struble
+NSH to the minors: Ilya Lyubushkin
+NSH to the minors: Jack Ahcan
+NYI extra (to its prospects): Casey Cizikas
+NYI extra (to its prospects): Matt Kessel
+NYI extra (to its prospects): Pierre Engvall
+NYI extra (to its prospects): Scott Mayfield
+NYI from the FHM export: Ben Hutton
+NYI from the FHM export: Matt Kessel
+NYI from the FHM export: Pierre Engvall
+NYI from the FHM export: Quinn Finley
+NYI to the minors: Calum Ritchie
+NYR extra (to its prospects): Adam Sýkora
+NYR extra (to its prospects): Jaroslav Chmelař
+NYR extra (to its prospects): Joe Veleno
+NYR extra (to its prospects): Marc Del Gaizo
+NYR extra (to its prospects): Matt Rempe
+NYR extra (to its prospects): Max Sasson
+NYR extra (to its prospects): Taylor Raddysh
+NYR extra (to its prospects): Tye Kartye
+NYR from BUF: Ryan McLeod
+NYR from VAN: Max Sasson
+NYR from the FHM export: Adam Sýkora
+NYR from the FHM export: Anton Blidh
+NYR from the FHM export: Glenn Gawdin
+NYR from the FHM export: Matthew Robertson
+NYR from the free agents: Vladimir Tarasenko
+OTT extra (to its prospects): Hayden Hodgson
+OTT extra (to its prospects): Jorian Donovan
+OTT extra (to its prospects): Nick Cousins
+OTT from the FHM export: Hayden Hodgson
+OTT from the FHM export: Jorian Donovan
+PHI extra (to its prospects): Nikita Grebenkin
+PHI extra (to its prospects): Simon Benoît
+PHI from the FHM export: Cole Knuble
+PHI from the FHM export: Erik Portillo
+PHI from the free agents: Michael Bunting
+PHI to the minors: Carl Grundström
+PHI to the minors: Helge Grans
+PIT extra (to its prospects): Hendrix Lapierre
+PIT extra (to its prospects): Rutger McGroarty
+PIT extra (to its prospects): Spencer Stastney
+PIT extra (to its prospects): Ville Koivunen
+PIT from EDM: Spencer Stastney
+PIT from the FHM export: Atlee Calvert
+PIT from the FHM export: Connor Dewar
+PIT from the FHM export: Declan Carlile
+PIT from the FHM export: Elmer Söderblom
+PIT to the minors: Andrei Kuzmenko
+PIT to the minors: Ryan Graves
+SEA extra (to its prospects): Ben Meyers
+SEA extra (to its prospects): Curtis Douglas
+SEA extra (to its prospects): Ryan Winterton
+SEA from NSH: Matthew Wood
+SEA from the FHM export: Cale Fleury
+SEA from the FHM export: Curtis Douglas
+SEA to the minors: Ville Ottavainen
+SJS extra (to its prospects): Barclay Goodrow
+SJS extra (to its prospects): Zack Ostapchuk
+SJS from the FHM export: Nolan Allan
+SJS from the FHM export: Zack Ostapchuk
+SJS to the minors: Eric Pohlkamp
+SJS to the minors: Logan Couture
+STL extra (to its prospects): Alexei Toropchenko
+STL extra (to its prospects): Justin Barron
+STL extra (to its prospects): Ross Johnston
+STL from the FHM export: Aleksanteri Kaskimäki
+STL from the FHM export: Calle Rosén
+STL from the FHM export: Nathan Walker
+STL from the FHM export: Otto Stenberg
+STL from the FHM export: Tyler Tucker
+STL to the minors: Dalibor Dvorský
+STL to the minors: Torey Krug
+STL to the minors: Zach Dean
+TBL extra (to its prospects): Emil Lilleberg
+TBL extra (to its prospects): Jeffrey Viel
+TBL extra (to its prospects): Lucas Mercuri
+TBL extra (to its prospects): Scott Sabourin
+TBL extra (to its prospects): Zemgus Girgensons
+TBL from the FHM export: Dominic James
+TBL from the FHM export: Lucas Mercuri
+TBL from the FHM export: Scott Sabourin
+TBL to the minors: Jansen Harkins
+TOR extra (to its prospects): Ben Danford
+TOR extra (to its prospects): Cole McWard
+TOR extra (to its prospects): Marshall Rifai
+TOR extra (to its prospects): Miles Wood
+TOR extra (to its prospects): Noah Chadwick
+TOR extra (to its prospects): Troy Stecher
+TOR extra (to its prospects): Zack MacEwen
+TOR from the FHM export: Cole McWard
+TOR from the FHM export: Dakota Mermis
+TOR from the FHM export: Luke Haymes
+TOR from the FHM export: Marshall Rifai
+TOR from the FHM export: Miles Wood
+TOR from the FHM export: Noah Chadwick
+TOR from the FHM export: Zack MacEwen
+TOR to the minors: Benoît-Olivier Groulx
+TOR to the minors: Elvis Merzļikins
+TOR to the minors: Max Domi
+UTA extra (to its prospects): Andrew Peeke
+UTA extra (to its prospects): Dmitri Simashev
+UTA extra (to its prospects): Liam O'Brien
+UTA from the FHM export: Liam O'Brien
+UTA from the FHM export: Yegor Borikov
+UTA from the FHM export: Zac Jones
+UTA to the minors: Daniil But
+VAN extra (to its prospects): Jacob Quillan
+VAN extra (to its prospects): Jonathan Lekkerimäki
+VAN extra (to its prospects): Liam Öhgren
+VAN extra (to its prospects): Luke Schenn
+VAN extra (to its prospects): Tom Willander
+VAN from the FHM export: Cameron Crotty
+VAN from the FHM export: Chase Wouters
+VAN from the FHM export: Cole Reinhardt
+VAN from the FHM export: Jacob Quillan
+VAN from the FHM export: Luke Schenn
+VAN from the FHM export: Ty Mueller
+VAN to the minors: Aatu Räty
+VAN to the minors: Victor Mancini
+VGK to the minors: Alex Pietrangelo
+WPG extra (to its prospects): Haydn Fleury
+WPG extra (to its prospects): Henry Thrun
+WPG from NJD: Dawson Mercer
+WPG from NJD: Nico Daws
+WPG from the FHM export: Elias Salomonsson
+WPG from the FHM export: Tyrel Bauer
+WPG to the minors: Brad Lambert
+WSH extra (to its prospects): Ilya Protas
+WSH extra (to its prospects): Ryan Chesley
+WSH extra (to its prospects): Vincent Desharnais
+WSH from WPG: Clay Stevenson
+WSH from WPG: Jack St. Ivany
+
+Not found (depth ratings, league-minimum contract): 3
+TOR Artur Akhtyamov (G, born 2001-10-31)
+NJD Anton Silaev (D, born 2006-04-11)
+SEA Oscar Fisker Molgaard (C, born 2005-02-18)

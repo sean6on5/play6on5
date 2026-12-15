@@ -1,0 +1,59 @@
+{
+  "file": "NHL94 Franchise league structure",
+  "format": 1,
+  "name": "NHL 2024-25",
+  "season": "2024-25",
+  "era": {
+    "goals": 2.9,
+    "shots": 30.1,
+    "savePct": 0.904
+  },
+  "conferences": [
+    {
+      "name": "Eastern",
+      "divisions": [
+        "Atlantic",
+        "Metropolitan"
+      ]
+    },
+    {
+      "name": "Western",
+      "divisions": [
+        "Central",
+        "Pacific"
+      ]
+    }
+  ],
+  "schedule": {
+    "gamesPerTeam": 82,
+    "gamesPerOpponent": {
+      "division": 4,
+      "conference": 3,
+      "nonConference": 2
+    },
+    "range": {
+      "division": [
+        3,
+        4
+      ],
+      "conference": [
+        3,
+        3
+      ],
+      "nonConference": [
+        2,
+        2
+      ]
+    },
+    "trimOrder": [
+      "division"
+    ],
+    "addOrder": [
+      "conference",
+      "division"
+    ],
+    "firstDay": "2024-10-04",
+    "lastDay": "2025-04-06",
+    "noGames": []
+  }
+}

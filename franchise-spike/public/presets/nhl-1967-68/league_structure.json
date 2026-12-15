@@ -1,0 +1,52 @@
+{
+  "file": "NHL94 Franchise league structure",
+  "format": 1,
+  "name": "NHL 1967-68",
+  "season": "1967-68",
+  "era": {
+    "goals": 2.96,
+    "shots": 31.8,
+    "savePct": 0.907
+  },
+  "conferences": [
+    {
+      "name": "NHL",
+      "divisions": [
+        "East",
+        "West"
+      ]
+    }
+  ],
+  "schedule": {
+    "gamesPerTeam": 74,
+    "gamesPerOpponent": {
+      "division": 10,
+      "conference": 4,
+      "nonConference": 2
+    },
+    "range": {
+      "division": [
+        10,
+        10
+      ],
+      "conference": [
+        4,
+        4
+      ],
+      "nonConference": [
+        2,
+        2
+      ]
+    },
+    "trimOrder": [
+      "division"
+    ],
+    "addOrder": [
+      "conference",
+      "division"
+    ],
+    "firstDay": "1967-10-11",
+    "lastDay": "1968-03-31",
+    "noGames": []
+  }
+}

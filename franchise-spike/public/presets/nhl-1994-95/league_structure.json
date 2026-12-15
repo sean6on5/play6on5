@@ -1,0 +1,59 @@
+{
+  "file": "NHL94 Franchise league structure",
+  "format": 1,
+  "name": "NHL 1994-95",
+  "season": "1994-95",
+  "era": {
+    "goals": 3.14,
+    "shots": 29.9,
+    "savePct": 0.895
+  },
+  "conferences": [
+    {
+      "name": "Eastern",
+      "divisions": [
+        "Northeast",
+        "Atlantic"
+      ]
+    },
+    {
+      "name": "Western",
+      "divisions": [
+        "Central",
+        "Pacific"
+      ]
+    }
+  ],
+  "schedule": {
+    "gamesPerTeam": 48,
+    "gamesPerOpponent": {
+      "division": 4,
+      "conference": 4,
+      "nonConference": 0
+    },
+    "range": {
+      "division": [
+        4,
+        5
+      ],
+      "conference": [
+        3,
+        4
+      ],
+      "nonConference": [
+        0,
+        0
+      ]
+    },
+    "trimOrder": [
+      "division"
+    ],
+    "addOrder": [
+      "conference",
+      "division"
+    ],
+    "firstDay": "1995-01-20",
+    "lastDay": "1995-05-03",
+    "noGames": []
+  }
+}

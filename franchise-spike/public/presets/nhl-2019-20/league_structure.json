@@ -1,0 +1,59 @@
+{
+  "file": "NHL94 Franchise league structure",
+  "format": 1,
+  "name": "NHL 2019-20",
+  "season": "2019-20",
+  "era": {
+    "goals": 2.79,
+    "shots": 31.1,
+    "savePct": 0.91
+  },
+  "conferences": [
+    {
+      "name": "Eastern",
+      "divisions": [
+        "Atlantic",
+        "Metropolitan"
+      ]
+    },
+    {
+      "name": "Western",
+      "divisions": [
+        "Central",
+        "Pacific"
+      ]
+    }
+  ],
+  "schedule": {
+    "gamesPerTeam": 70,
+    "gamesPerOpponent": {
+      "division": 3,
+      "conference": 3,
+      "nonConference": 2
+    },
+    "range": {
+      "division": [
+        1,
+        5
+      ],
+      "conference": [
+        1,
+        3
+      ],
+      "nonConference": [
+        0,
+        2
+      ]
+    },
+    "trimOrder": [
+      "division"
+    ],
+    "addOrder": [
+      "conference",
+      "division"
+    ],
+    "firstDay": "2019-10-02",
+    "lastDay": "2020-03-11",
+    "noGames": []
+  }
+}

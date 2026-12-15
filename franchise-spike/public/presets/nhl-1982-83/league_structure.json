@@ -1,0 +1,59 @@
+{
+  "file": "NHL94 Franchise league structure",
+  "format": 1,
+  "name": "NHL 1982-83",
+  "season": "1982-83",
+  "era": {
+    "goals": 3.95,
+    "shots": 31.2,
+    "savePct": 0.873
+  },
+  "conferences": [
+    {
+      "name": "Wales",
+      "divisions": [
+        "Adams",
+        "Patrick"
+      ]
+    },
+    {
+      "name": "Campbell",
+      "divisions": [
+        "Norris",
+        "Smythe"
+      ]
+    }
+  ],
+  "schedule": {
+    "gamesPerTeam": 80,
+    "gamesPerOpponent": {
+      "division": 8,
+      "conference": 3,
+      "nonConference": 3
+    },
+    "range": {
+      "division": [
+        7,
+        8
+      ],
+      "conference": [
+        3,
+        3
+      ],
+      "nonConference": [
+        3,
+        3
+      ]
+    },
+    "trimOrder": [
+      "division"
+    ],
+    "addOrder": [
+      "conference",
+      "division"
+    ],
+    "firstDay": "1982-10-05",
+    "lastDay": "1983-04-03",
+    "noGames": []
+  }
+}

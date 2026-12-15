@@ -1,0 +1,51 @@
+{
+  "file": "NHL94 Franchise league structure",
+  "format": 1,
+  "name": "NHL 1919-20",
+  "season": "1919-20",
+  "era": {
+    "goals": 4.73,
+    "shots": 2.2,
+    "savePct": -1.147
+  },
+  "conferences": [
+    {
+      "name": "NHL",
+      "divisions": [
+        "NHL"
+      ]
+    }
+  ],
+  "schedule": {
+    "gamesPerTeam": 24,
+    "gamesPerOpponent": {
+      "division": 8,
+      "conference": 3,
+      "nonConference": 2
+    },
+    "range": {
+      "division": [
+        8,
+        8
+      ],
+      "conference": [
+        3,
+        3
+      ],
+      "nonConference": [
+        2,
+        2
+      ]
+    },
+    "trimOrder": [
+      "division"
+    ],
+    "addOrder": [
+      "conference",
+      "division"
+    ],
+    "firstDay": "1919-12-23",
+    "lastDay": "1920-03-13",
+    "noGames": []
+  }
+}

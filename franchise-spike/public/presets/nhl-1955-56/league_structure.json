@@ -1,0 +1,46 @@
+{
+  "file": "NHL94 Franchise league structure",
+  "format": 1,
+  "name": "NHL 1955-56",
+  "season": "1955-56",
+  "conferences": [
+    {
+      "name": "NHL",
+      "divisions": [
+        "NHL"
+      ]
+    }
+  ],
+  "schedule": {
+    "gamesPerTeam": 70,
+    "gamesPerOpponent": {
+      "division": 14,
+      "conference": 3,
+      "nonConference": 2
+    },
+    "range": {
+      "division": [
+        14,
+        14
+      ],
+      "conference": [
+        3,
+        3
+      ],
+      "nonConference": [
+        2,
+        2
+      ]
+    },
+    "trimOrder": [
+      "division"
+    ],
+    "addOrder": [
+      "conference",
+      "division"
+    ],
+    "firstDay": "1955-10-06",
+    "lastDay": "1956-03-18",
+    "noGames": []
+  }
+}

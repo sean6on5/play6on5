@@ -1,0 +1,47 @@
+{
+  "file": "NHL94 Franchise league structure",
+  "format": 1,
+  "name": "NHL 1931-32",
+  "season": "1931-32",
+  "conferences": [
+    {
+      "name": "NHL",
+      "divisions": [
+        "Canadian",
+        "American"
+      ]
+    }
+  ],
+  "schedule": {
+    "gamesPerTeam": 48,
+    "gamesPerOpponent": {
+      "division": 8,
+      "conference": 6,
+      "nonConference": 2
+    },
+    "range": {
+      "division": [
+        8,
+        8
+      ],
+      "conference": [
+        6,
+        6
+      ],
+      "nonConference": [
+        2,
+        2
+      ]
+    },
+    "trimOrder": [
+      "division"
+    ],
+    "addOrder": [
+      "conference",
+      "division"
+    ],
+    "firstDay": "1931-11-12",
+    "lastDay": "1932-03-22",
+    "noGames": []
+  }
+}

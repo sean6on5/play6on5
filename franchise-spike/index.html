@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>NHL 94 Franchise</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="./src/style.css" />
+</head>
+<body>
+  <header class="top">
+    <h1 class="brand"><img src="/6on5-logo-white.png" alt="6on5" /></h1>
+  </header>
+
+  <main>
+    <!-- 1. Files -->
+    <section id="start" class="panel">
+      <!-- The season: continue it (left) or set up a new one (right). -->
+      <div id="begin" class="box start-box" hidden>
+        <!-- Sean 2026-11-27: Play Now and Tournament Now on the left, Franchise Mode on the right. -->
+        <div class="start-modes">
+          <div class="start-quick">
+            <div class="start-mode">
+              <h2>Play Now</h2>
+              <p class="note">Play a match-up between any team in NHL history, or with 2026-27 rosters in available leagues.</p>
+              <button id="play-now" class="primary">Start a game</button>
+            </div>
+            <!-- Tournament Now: dropped from the menu for now (Sean 2026-12-10). -->
+            <!-- Settings (Sean 2026-12-15): controls, display, Play Now hacks, Team Looks. -->
+            <div class="start-mode start-settings">
+              <h2>Settings</h2>
+              <p class="note">Set up and calibrate your controllers, widescreen, the hacks Play Now games use, and make or edit Team Looks.</p>
+              <button id="app-settings-open">Settings</button>
+            </div>
+          </div>
+          <div class="start-franchise">
+            <h2>Franchise Mode</h2>
+            <div id="continue-box" hidden>
+              <div id="continue-text" class="continue-text"></div>
+              <button id="continue" class="primary">Continue</button>
+            </div>
+            <div id="start-or" hidden></div>
+            <div class="start-new">
+              <h3 id="new-title">Start a new career</h3>
+              <p class="note">Take over any team in NHL history, available modern leagues, or create a league of your own.</p>
+              <!-- League, then season (Sean 2026-11-28). -->
+              <div id="preset-pick" class="preset-pick" hidden>
+                <label>League <select id="preset-league"></select></label>
+                <label>Season <select id="preset-select"></select></label>
+              </div>
+              <p id="preset-note" class="note preset-note"></p>
+              <!-- A set-up stored: Continue set-up or Create new; none: Start (Sean 2026-12-10). -->
+              <div class="start-buttons"><button id="new-season" class="primary">Start</button><button id="new-setup" class="primary" hidden>Create new</button></div>
+              <p class="import-setup"><button id="import-setup" class="link">Import a league set-up...</button>
+                <input type="file" id="import-setup-file" accept=".nhl94league,.json,.gz" hidden>
+                <span class="note">a league someone set up and exported: its files, rules and uniforms</span></p>
+              <p id="start-status" class="note"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="saves-box" class="box" hidden>
+        <h2>Saved games</h2>
+        <div id="saves-list" class="saves-list"></div>
+        <p><label class="button">Load a save file...<input type="file" id="save-file" accept=".json,application/json" hidden></label>
+          <span class="note">A saved game downloaded from this app (on this computer or another).</span></p>
+      </div>
+
+      <div class="box">
+        <h2>Your ROM</h2>
+        <p class="note">Your NHL 94 ROM stays in this browser and is never uploaded. The page remembers it for next time.</p>
+        <div class="files">
+          <label><span class="label-text">NHL 94 ROM (SNES: <code>.sfc</code>; or Genesis)</span> <input type="file" id="rom-file" accept=".sfc,.smc,.bin,.md,.gen,.smd" /></label>
+          <label hidden><span class="label-text">League file (<code>nhl94snes_2025-26_league.json</code> or <code>nhl94_project.json</code>)</span> <input type="file" id="league-file" accept=".json,application/json" /></label>
+          <label hidden><span class="label-text">League structure (<code>league_structure.json</code>)</span> <input type="file" id="structure-file" accept=".json,application/json" /></label>
+          <label hidden><span class="label-text">Schedule (<code>schedule.json</code>, optional: one is made from the structure if left out)</span> <input type="file" id="schedule-file" accept=".json,application/json" /></label>
+          <label hidden><span class="label-text">League pictures folder (optional, <code>Original Pictures</code>)</span> <input type="file" id="pictures-folder" webkitdirectory multiple /></label>
+        </div>
+        <p id="rom-status" class="note"></p>
+        <p id="league-status" class="note" hidden></p>
+        <button id="forget" class="link">Forget the ROM</button>
+      </div>
+    </section>
+
+    <!-- Play Now (Sean 2026-11-27): a one-off game between any two teams of one league, from any seasons. -->
+    <section id="playnow" class="panel" hidden>
+      <div class="box">
+        <h2>Play Now</h2>
+        <p class="note">A one-off game: pick a league, then each team from any of its seasons, and their jerseys. Nothing is saved.</p>
+        <div class="pn-league"><label>League <select id="pn-league"></select></label></div>
+        <div class="pn-sides">
+          <div class="pn-side" data-pn="away"><h3>Away</h3>
+            <label>Season <select data-pn-season></select></label>
+            <label>Team <select data-pn-team></select></label>
+            <div class="pn-banner" data-pn-banner></div></div>
+          <div class="pn-at"><div class="pn-at-word">at</div><div id="pn-spider" class="jd-spider"></div></div>
+          <div class="pn-side" data-pn="home"><h3>Home</h3>
+            <label>Season <select data-pn-season></select></label>
+            <label>Team <select data-pn-team></select></label>
+            <div class="pn-banner" data-pn-banner></div></div>
+        </div>
+        <div id="pn-options"></div>
+        <p class="pn-buttons"><button class="primary" data-pn-go="2">Play as away</button><button class="primary" data-pn-go="1">Play as home</button><button data-pn-go="0">Watch</button></p>
+        <p id="pn-status" class="note"></p>
+        <p><button id="pn-back" class="link">Back to the start page</button></p>
+      </div>
+    </section>
+
+    <!-- Settings from the start page (Sean 2026-12-15; app-settings.ts): this browser's, not a season's. -->
+    <section id="app-settings" class="panel" hidden>
+      <div class="box">
+        <h2>Settings</h2>
+        <p class="note">Kept in this browser for every game. A season's own rules, hacks and teams are in its Settings.</p>
+        <p><button id="as-back" class="link">Back to the start page</button></p>
+      </div>
+      <div id="as-page"></div>
+    </section>
+
+    <!-- Team Looks (Settings): a season's teams in the Team editor, saved nowhere but in exported files. -->
+    <section id="looks" class="panel" hidden>
+      <div class="box">
+        <h2 id="looks-title">Team Looks</h2>
+        <p id="looks-note" class="note"></p>
+        <p><button id="looks-back" class="link">Back to Settings</button></p>
+      </div>
+      <div id="looks-editor" class="box"></div>
+    </section>
+
+    <!-- 2. The hub -->
+    <section id="hub" hidden>
+      <div class="hub-head panel">
+        <div class="hub-me">
+          <div>
+            <div id="hub-team" class="team-name"></div>
+            <div id="hub-record" class="note"></div>
+          </div>
+          <div id="hub-spider"></div>
+        </div>
+        <!-- "View WJC" / "View NCAA" (Sean 2026-11-30), over the date during the World Juniors. -->
+        <div class="hub-right"><button id="view-wjc" class="save-game" hidden>View WJC</button><div id="hub-date" class="hub-date"></div></div>
+      </div>
+      <nav id="hub-tabs" class="tabs">
+        <button data-tab="today" class="on">Today</button>
+        <button data-tab="schedule">Schedule</button>
+        <button data-tab="stats">Stats</button>
+        <button data-tab="playoffs">Playoffs</button>
+        <button data-tab="rankings" style="display:none">Rankings</button>
+        <button data-tab="team">Team Management</button>
+        <button data-tab="settings">Settings</button>
+        <button id="save-game" class="save-game" title="Save a copy of this season to load again later">Save game</button>
+        <button id="to-start" class="save-game" title="Back to the start menu (the season is saved as it is)">Start menu</button>
+      </nav>
+      <div class="panel">
+        <div id="page-today" class="hub-page"></div>
+        <div id="page-schedule" class="hub-page" hidden></div>
+        <div id="page-stats" class="hub-page" hidden></div>
+        <div id="page-playoffs" class="hub-page" hidden></div>
+        <div id="page-rankings" class="hub-page" hidden></div>
+        <div id="page-manage" class="hub-page" hidden></div>
+        <div id="page-wjc" class="hub-page" hidden></div>
+        <div id="page-intl" class="hub-page" hidden></div>
+        <div id="page-settings" class="hub-page" hidden>
+          <div class="toggle" id="settings-tabs"><button data-sub="league" class="on">League</button><button data-sub="team">Team</button><button data-sub="hacks">Hacks</button><button data-sub="teams" class="setup-only">Expansion</button><button data-sub="schedule" class="setup-only">Schedule</button><button data-sub="alignment" class="setup-only">Alignment</button></div>
+          <div id="page-draft" class="drafting-only"></div>
+          <div id="setup-intro" class="box setup-only">
+            <h2>Set up your season</h2>
+            <p class="note">Check the league's rules, the teams, how the schedule is made and the league's alignment, then pick your team and click <b>Begin season</b>. Once the season begins, the schedule and alignment are set; rules and teams can still be changed.</p>
+          </div>
+          <div id="settings-league">
+          <div class="box">
+          <h2>League Settings</h2>
+          <p class="note">Every game is played with these, and the sim plays the same period length.</p>
+          <div class="grid">
+            <label>Period length <select id="ls-period"></select></label>
+            <label>Line changes <select id="ls-lines"></select></label>
+            <label>Goalies <select id="ls-goalies"></select></label>
+            <label>Difficulty <select id="ls-difficulty"></select></label>
+          </div>
+          <p class="note" id="ls-difficulty-note"></p>
+          <div class="grid tied-games">
+            <label>Tied games <select id="ls-tie-style"></select></label>
+            <label>Overtime <select id="ls-ot-skaters"><option value="5">5 on 5</option><option value="4">4 on 4</option><option value="3">3 on 3</option></select></label>
+            <label class="check"><input type="checkbox" id="ls-loser-point" /> A point for losing in overtime or a shootout</label>
+          </div>
+          <p class="note" id="ls-tied-note"></p>
+          <div class="grid">
+            <label>Playoffs <select id="ls-playoffs"></select></label>
+            <label>Teams <span class="ls-teams"><input type="number" id="ls-playoff-teams" min="2" max="64" /> <span id="ls-playoff-per"></span></span></label>
+            <label class="check playoff-reseed"><input type="checkbox" id="ls-reseed" /> Re-seed after each round</label>
+          </div>
+          <div class="grid" id="ls-rounds"></div>
+          <p class="note" id="ls-playoffs-note"></p>
+          <div class="grid">
+            <label class="era">Goals per team per game <input type="number" id="ls-era-goals" step="0.01" min="0.5" max="9" /></label>
+            <label class="era">Shots per team per game <input type="number" id="ls-era-shots" step="0.1" min="10" max="60" /></label>
+            <label class="era">Save percentage <input type="number" id="ls-era-sv" step="0.001" min="0.8" max="0.97" /></label>
+          </div>
+          <p class="note" id="ls-scoring-note"></p>
+          <div class="checks">
+            <label class="check"><input type="checkbox" id="ls-penalties" /> Penalties</label>
+            <label class="check"><input type="checkbox" id="ls-offsides" /> Offsides</label>
+            <label class="ls-fighting">Fighting <select id="ls-fighting"><option value="on">On</option><option value="whistle">After the whistle</option><option value="off">Off</option></select></label>
+            <button id="ls-reset" class="link">Reset to defaults</button>
+          </div>
+          <h3>Player progression</h3>
+          <div class="grid ls-prime">
+            <label>Prime begins at <input type="number" id="ls-prime-start" min="16" max="40" step="1" /></label>
+            <label>Prime ends at <input type="number" id="ls-prime-end" min="16" max="45" step="1" /></label>
+          </div>
+          <div id="ls-intl" hidden>
+            <h3>International breaks</h3>
+            <label class="check" id="ls-wjc-row"><input type="checkbox" id="ls-wjc" /> World Juniors (December 26 to January 5; set up on December 25)</label>
+            <!-- The NHL's international tournaments (Sean 2026-12-15, intl.ts). -->
+            <div id="ls-nhl-intl" class="grid">
+              <label>Before the season <select id="ls-intl-pre"></select></label>
+              <label>February <select id="ls-intl-mid"></select></label>
+            </div>
+            <p class="note" id="ls-intl-note"></p>
+          </div>
+          </div>
+          <div class="box">
+          <h2>Controls</h2>
+          <div id="controls"></div>
+          </div>
+          <div class="box">
+          <h2>Season</h2>
+          <p class="note">The season saves itself as it's played (Continue on the start page). <b>Save game</b> keeps a copy of it as it is now, to load again later; a save file is a copy to keep on your computer or take to another. <b>Export league set-up</b> makes a file of the league as set up (its files, rules, uniforms, logos, alignment, schedule rules, hacks and settings, but not the season played or the ROM) that someone else can import from the start page.</p>
+          <div id="hub-saves" class="saves-list"></div>
+          <div class="buttons">
+            <button id="save-game-2">Save game...</button>
+            <button id="export-season">Download a save file</button>
+            <button id="export-setup" title="The league as set up (rules, uniforms, logos, alignment, schedule rules, hacks, settings) with its league files, for someone else to import">Export league set-up...</button>
+            <button id="change-files">Change files</button>
+            <button id="end-season" class="danger season-only">Start over (delete this season)</button>
+            <button id="discard-setup" class="danger setup-only">Discard this set-up</button>
+          </div>
+          </div>
+          </div>
+          <div id="page-team" hidden></div>
+          <div id="page-hacks" hidden></div>
+          <div id="page-schedule-rules" hidden></div>
+          <div id="page-alignment" hidden></div>
+          <div id="page-teams" hidden></div>
+        </div>
+      </div>
+      <div class="day-bar">
+        <span id="day-left" class="note season-only"></span>
+        <button id="advance" class="primary season-only">Advance day</button>
+        <label class="setup-only setup-team">Your team <select id="setup-team"></select></label>
+        <span id="setup-note" class="note setup-only"></span>
+        <button id="draft-back" class="drafting-only">Back to set-up</button>
+        <button id="begin-season" class="primary setup-only">Begin season</button>
+      </div>
+    </section>
+
+    <!-- 3. A game -->
+    <section id="game" class="panel" hidden>
+      <div class="game-head">
+        <h2 id="game-title" class="game-matchup"></h2>
+        <div id="game-date" class="game-date"></div>
+        <div id="game-status" class="note"></div>
+      </div>
+      <div class="screen-wrap">
+        <div id="screen-inner"><canvas id="screen" width="320" height="224"></canvas><div class="scan"></div></div>
+        <div id="booting" class="overlay" hidden>Getting the game ready...</div>
+      </div>
+      <div class="bar">
+        <span id="live">-</span>
+        <span class="spacer"></span>
+        <label>Speed <select id="speed"><option value="1">1x</option><option value="4">4x</option><option value="16">16x</option></select></label>
+        <label class="check"><input type="checkbox" id="scanlines" /> Scanlines</label>
+        <label class="check" title="16:9 on the SNES: the whole rink across, black bars on menus. Starts with the next game."><input type="checkbox" id="widescreen" /> Widescreen</label>
+        <button id="fullscreen">Full screen</button>
+        <button id="mute">Sound on</button>
+        <button id="quit">Leave the game</button>
+      </div>
+      <p class="note keys"><span id="game-help"></span> Buttons are set in Settings > Controls.</p>
+    </section>
+
+    <section id="final" class="panel" hidden>
+      <div id="final-body"></div>
+      <button id="final-back" class="primary">Back to the hub</button>
+    </section>
+  </main>
+
+  <dialog id="box-dialog">
+    <div id="box-body"></div>
+    <button id="box-close" class="primary">Close</button>
+  </dialog>
+
+  <dialog id="ask-dialog">
+    <p id="ask-text"></p>
+    <input id="ask-input" class="ask-input" hidden maxlength="60">
+    <div class="skip-buttons"><button id="ask-no">Cancel</button><button id="ask-yes" class="primary">OK</button></div>
+  </dialog>
+
+  <dialog id="skip-dialog">
+    <h2 id="skip-title"></h2>
+    <p id="skip-status" class="note"></p>
+    <div class="skip-body">
+      <div id="skip-log"></div>
+      <div id="skip-standings"></div>
+    </div>
+    <div class="skip-buttons">
+      <button id="skip-fast">Finish now</button>
+      <button id="skip-stop">Stop after this day</button>
+      <button id="skip-done" class="primary" hidden>Done</button>
+    </div>
+  </dialog>
+
+  <footer class="note">
+    Emulation: snes9x2010 and Genesis Plus GX (both non-commercial licences). ROM editing: NOSE4Web (GPL-3.0-or-later).
+    Box score addresses: NHL94 Match Viewer (MIT) and the NHL94SNES disassembly. No ROM is included.
+  </footer>
+  <script type="module" src="./src/main.ts"></script>
+</body>
+</html>

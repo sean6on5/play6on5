@@ -1,0 +1,52 @@
+{
+  "file": "NHL94 Franchise league structure",
+  "format": 1,
+  "name": "NHL 1968-69",
+  "season": "1968-69",
+  "era": {
+    "goals": 2.75,
+    "shots": 30.4,
+    "savePct": 0.91
+  },
+  "conferences": [
+    {
+      "name": "NHL",
+      "divisions": [
+        "East",
+        "West"
+      ]
+    }
+  ],
+  "schedule": {
+    "gamesPerTeam": 76,
+    "gamesPerOpponent": {
+      "division": 8,
+      "conference": 6,
+      "nonConference": 2
+    },
+    "range": {
+      "division": [
+        8,
+        8
+      ],
+      "conference": [
+        6,
+        6
+      ],
+      "nonConference": [
+        2,
+        2
+      ]
+    },
+    "trimOrder": [
+      "division"
+    ],
+    "addOrder": [
+      "conference",
+      "division"
+    ],
+    "firstDay": "1968-10-11",
+    "lastDay": "1969-03-30",
+    "noGames": []
+  }
+}

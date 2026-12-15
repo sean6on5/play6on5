@@ -1,0 +1,61 @@
+{
+  "file": "NHL94 Franchise league structure",
+  "format": 1,
+  "name": "NHL 2006-07",
+  "season": "2006-07",
+  "era": {
+    "goals": 2.92,
+    "shots": 29.6,
+    "savePct": 0.901
+  },
+  "conferences": [
+    {
+      "name": "Eastern",
+      "divisions": [
+        "Northeast",
+        "Atlantic",
+        "Southeast"
+      ]
+    },
+    {
+      "name": "Western",
+      "divisions": [
+        "Central",
+        "Pacific",
+        "Northwest"
+      ]
+    }
+  ],
+  "schedule": {
+    "gamesPerTeam": 82,
+    "gamesPerOpponent": {
+      "division": 8,
+      "conference": 4,
+      "nonConference": 1
+    },
+    "range": {
+      "division": [
+        8,
+        8
+      ],
+      "conference": [
+        4,
+        4
+      ],
+      "nonConference": [
+        0,
+        1
+      ]
+    },
+    "trimOrder": [
+      "division"
+    ],
+    "addOrder": [
+      "conference",
+      "division"
+    ],
+    "firstDay": "2006-10-04",
+    "lastDay": "2007-04-08",
+    "noGames": []
+  }
+}

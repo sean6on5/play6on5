@@ -1,0 +1,47 @@
+{
+  "file": "NHL94 Franchise league structure",
+  "format": 1,
+  "name": "NHL 1936-37",
+  "season": "1936-37",
+  "conferences": [
+    {
+      "name": "NHL",
+      "divisions": [
+        "Canadian",
+        "American"
+      ]
+    }
+  ],
+  "schedule": {
+    "gamesPerTeam": 48,
+    "gamesPerOpponent": {
+      "division": 8,
+      "conference": 6,
+      "nonConference": 2
+    },
+    "range": {
+      "division": [
+        8,
+        8
+      ],
+      "conference": [
+        6,
+        6
+      ],
+      "nonConference": [
+        2,
+        2
+      ]
+    },
+    "trimOrder": [
+      "division"
+    ],
+    "addOrder": [
+      "conference",
+      "division"
+    ],
+    "firstDay": "1936-11-05",
+    "lastDay": "1937-03-21",
+    "noGames": []
+  }
+}

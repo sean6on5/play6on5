@@ -1,0 +1,87 @@
+{
+  "file": "NHL94 Franchise league structure",
+  "format": 1,
+  "name": "NCAA 2026-27",
+  "season": "2026-27",
+  "era": {
+    "goals": 2.73,
+    "shots": 29.5,
+    "savePct": 0.907
+  },
+  "conferences": [
+    {
+      "name": "Independents",
+      "divisions": [
+        "Independents"
+      ]
+    },
+    {
+      "name": "Central Collegiate Hockey Association",
+      "divisions": [
+        "Central Collegiate Hockey Association"
+      ]
+    },
+    {
+      "name": "NCHC",
+      "divisions": [
+        "NCHC"
+      ]
+    },
+    {
+      "name": "Big 10",
+      "divisions": [
+        "Big 10"
+      ]
+    },
+    {
+      "name": "ECAC",
+      "divisions": [
+        "ECAC"
+      ]
+    },
+    {
+      "name": "Hockey East",
+      "divisions": [
+        "Hockey East"
+      ]
+    },
+    {
+      "name": "Atlantic Hockey",
+      "divisions": [
+        "Atlantic Hockey"
+      ]
+    }
+  ],
+  "schedule": {
+    "gamesPerTeam": 33,
+    "gamesPerOpponent": {
+      "division": 2,
+      "conference": 3,
+      "nonConference": 0
+    },
+    "range": {
+      "division": [
+        0,
+        8
+      ],
+      "conference": [
+        3,
+        3
+      ],
+      "nonConference": [
+        0,
+        5
+      ]
+    },
+    "trimOrder": [
+      "division"
+    ],
+    "addOrder": [
+      "conference",
+      "division"
+    ],
+    "firstDay": "2026-10-04",
+    "lastDay": "2027-03-08",
+    "noGames": []
+  }
+}

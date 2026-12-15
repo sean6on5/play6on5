@@ -1,0 +1,59 @@
+{
+  "file": "NHL94 Franchise league structure",
+  "format": 1,
+  "name": "NHL 1992-93",
+  "season": "1992-93",
+  "era": {
+    "goals": 3.37,
+    "shots": 30.1,
+    "savePct": 0.888
+  },
+  "conferences": [
+    {
+      "name": "Wales",
+      "divisions": [
+        "Adams",
+        "Patrick"
+      ]
+    },
+    {
+      "name": "Campbell",
+      "divisions": [
+        "Norris",
+        "Smythe"
+      ]
+    }
+  ],
+  "schedule": {
+    "gamesPerTeam": 84,
+    "gamesPerOpponent": {
+      "division": 7,
+      "conference": 4,
+      "nonConference": 2
+    },
+    "range": {
+      "division": [
+        7,
+        9
+      ],
+      "conference": [
+        3,
+        5
+      ],
+      "nonConference": [
+        2,
+        3
+      ]
+    },
+    "trimOrder": [
+      "division"
+    ],
+    "addOrder": [
+      "conference",
+      "division"
+    ],
+    "firstDay": "1992-10-06",
+    "lastDay": "1993-04-16",
+    "noGames": []
+  }
+}

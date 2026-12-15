@@ -1,0 +1,59 @@
+{
+  "file": "NHL94 Franchise league structure",
+  "format": 1,
+  "name": "NHL 1977-78",
+  "season": "1977-78",
+  "era": {
+    "goals": 3.28,
+    "shots": 28.8,
+    "savePct": 0.886
+  },
+  "conferences": [
+    {
+      "name": "Wales",
+      "divisions": [
+        "Norris",
+        "Adams"
+      ]
+    },
+    {
+      "name": "Campbell",
+      "divisions": [
+        "Smythe",
+        "Patrick"
+      ]
+    }
+  ],
+  "schedule": {
+    "gamesPerTeam": 80,
+    "gamesPerOpponent": {
+      "division": 6,
+      "conference": 5,
+      "nonConference": 4
+    },
+    "range": {
+      "division": [
+        6,
+        6
+      ],
+      "conference": [
+        5,
+        5
+      ],
+      "nonConference": [
+        4,
+        5
+      ]
+    },
+    "trimOrder": [
+      "division"
+    ],
+    "addOrder": [
+      "conference",
+      "division"
+    ],
+    "firstDay": "1977-10-12",
+    "lastDay": "1978-04-09",
+    "noGames": []
+  }
+}

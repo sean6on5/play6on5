@@ -1,0 +1,61 @@
+{
+  "file": "NHL94 Franchise league structure",
+  "format": 1,
+  "name": "NHL 2009-10",
+  "season": "2009-10",
+  "era": {
+    "goals": 2.73,
+    "shots": 29.9,
+    "savePct": 0.909
+  },
+  "conferences": [
+    {
+      "name": "Eastern",
+      "divisions": [
+        "Northeast",
+        "Atlantic",
+        "Southeast"
+      ]
+    },
+    {
+      "name": "Western",
+      "divisions": [
+        "Central",
+        "Pacific",
+        "Northwest"
+      ]
+    }
+  ],
+  "schedule": {
+    "gamesPerTeam": 82,
+    "gamesPerOpponent": {
+      "division": 6,
+      "conference": 4,
+      "nonConference": 1
+    },
+    "range": {
+      "division": [
+        6,
+        6
+      ],
+      "conference": [
+        4,
+        4
+      ],
+      "nonConference": [
+        1,
+        2
+      ]
+    },
+    "trimOrder": [
+      "division"
+    ],
+    "addOrder": [
+      "conference",
+      "division"
+    ],
+    "firstDay": "2009-10-01",
+    "lastDay": "2010-04-11",
+    "noGames": []
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "file": "NHL94 Franchise league structure",
+  "format": 1,
+  "name": "NHL 1937-38",
+  "season": "1937-38",
+  "conferences": [
+    {
+      "name": "NHL",
+      "divisions": [
+        "Canadian",
+        "American"
+      ]
+    }
+  ],
+  "schedule": {
+    "gamesPerTeam": 48,
+    "gamesPerOpponent": {
+      "division": 8,
+      "conference": 6,
+      "nonConference": 2
+    },
+    "range": {
+      "division": [
+        8,
+        8
+      ],
+      "conference": [
+        6,
+        6
+      ],
+      "nonConference": [
+        2,
+        2
+      ]
+    },
+    "trimOrder": [
+      "division"
+    ],
+    "addOrder": [
+      "conference",
+      "division"
+    ],
+    "firstDay": "1937-11-04",
+    "lastDay": "1938-03-20",
+    "noGames": []
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "file": "NHL94 Franchise league structure",
+  "format": 1,
+  "name": "NHL 2001-02",
+  "season": "2001-02",
+  "era": {
+    "goals": 2.63,
+    "shots": 27.3,
+    "savePct": 0.904
+  },
+  "conferences": [
+    {
+      "name": "Eastern",
+      "divisions": [
+        "Northeast",
+        "Atlantic",
+        "Southeast"
+      ]
+    },
+    {
+      "name": "Western",
+      "divisions": [
+        "Central",
+        "Pacific",
+        "Northwest"
+      ]
+    }
+  ],
+  "schedule": {
+    "gamesPerTeam": 82,
+    "gamesPerOpponent": {
+      "division": 5,
+      "conference": 4,
+      "nonConference": 1
+    },
+    "range": {
+      "division": [
+        5,
+        5
+      ],
+      "conference": [
+        4,
+        4
+      ],
+      "nonConference": [
+        1,
+        2
+      ]
+    },
+    "trimOrder": [
+      "division"
+    ],
+    "addOrder": [
+      "conference",
+      "division"
+    ],
+    "firstDay": "2001-10-03",
+    "lastDay": "2002-04-14",
+    "noGames": []
+  }
+}

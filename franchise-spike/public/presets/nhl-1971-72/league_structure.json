@@ -1,0 +1,52 @@
+{
+  "file": "NHL94 Franchise league structure",
+  "format": 1,
+  "name": "NHL 1971-72",
+  "season": "1971-72",
+  "era": {
+    "goals": 3.09,
+    "shots": 32,
+    "savePct": 0.903
+  },
+  "conferences": [
+    {
+      "name": "NHL",
+      "divisions": [
+        "East",
+        "West"
+      ]
+    }
+  ],
+  "schedule": {
+    "gamesPerTeam": 78,
+    "gamesPerOpponent": {
+      "division": 6,
+      "conference": 6,
+      "nonConference": 2
+    },
+    "range": {
+      "division": [
+        6,
+        6
+      ],
+      "conference": [
+        6,
+        6
+      ],
+      "nonConference": [
+        2,
+        2
+      ]
+    },
+    "trimOrder": [
+      "division"
+    ],
+    "addOrder": [
+      "conference",
+      "division"
+    ],
+    "firstDay": "1971-10-08",
+    "lastDay": "1972-04-02",
+    "noGames": []
+  }
+}

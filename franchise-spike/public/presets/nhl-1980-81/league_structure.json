@@ -1,0 +1,59 @@
+{
+  "file": "NHL94 Franchise league structure",
+  "format": 1,
+  "name": "NHL 1980-81",
+  "season": "1980-81",
+  "era": {
+    "goals": 3.46,
+    "shots": 29.7,
+    "savePct": 0.884
+  },
+  "conferences": [
+    {
+      "name": "Wales",
+      "divisions": [
+        "Norris",
+        "Adams"
+      ]
+    },
+    {
+      "name": "Campbell",
+      "divisions": [
+        "Smythe",
+        "Patrick"
+      ]
+    }
+  ],
+  "schedule": {
+    "gamesPerTeam": 80,
+    "gamesPerOpponent": {
+      "division": 4,
+      "conference": 4,
+      "nonConference": 4
+    },
+    "range": {
+      "division": [
+        4,
+        4
+      ],
+      "conference": [
+        4,
+        4
+      ],
+      "nonConference": [
+        4,
+        4
+      ]
+    },
+    "trimOrder": [
+      "division"
+    ],
+    "addOrder": [
+      "conference",
+      "division"
+    ],
+    "firstDay": "1980-10-09",
+    "lastDay": "1981-04-05",
+    "noGames": []
+  }
+}

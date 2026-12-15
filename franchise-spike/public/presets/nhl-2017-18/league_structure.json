@@ -1,0 +1,59 @@
+{
+  "file": "NHL94 Franchise league structure",
+  "format": 1,
+  "name": "NHL 2017-18",
+  "season": "2017-18",
+  "era": {
+    "goals": 2.62,
+    "shots": 30.3,
+    "savePct": 0.913
+  },
+  "conferences": [
+    {
+      "name": "Eastern",
+      "divisions": [
+        "Atlantic",
+        "Metropolitan"
+      ]
+    },
+    {
+      "name": "Western",
+      "divisions": [
+        "Central",
+        "Pacific"
+      ]
+    }
+  ],
+  "schedule": {
+    "gamesPerTeam": 82,
+    "gamesPerOpponent": {
+      "division": 4,
+      "conference": 3,
+      "nonConference": 2
+    },
+    "range": {
+      "division": [
+        4,
+        5
+      ],
+      "conference": [
+        3,
+        3
+      ],
+      "nonConference": [
+        2,
+        2
+      ]
+    },
+    "trimOrder": [
+      "division"
+    ],
+    "addOrder": [
+      "conference",
+      "division"
+    ],
+    "firstDay": "2017-10-04",
+    "lastDay": "2018-04-07",
+    "noGames": []
+  }
+}

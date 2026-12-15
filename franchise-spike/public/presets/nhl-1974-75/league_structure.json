@@ -1,0 +1,59 @@
+{
+  "file": "NHL94 Franchise league structure",
+  "format": 1,
+  "name": "NHL 1974-75",
+  "season": "1974-75",
+  "era": {
+    "goals": 3.14,
+    "shots": 30.2,
+    "savePct": 0.896
+  },
+  "conferences": [
+    {
+      "name": "Wales",
+      "divisions": [
+        "Norris",
+        "Adams"
+      ]
+    },
+    {
+      "name": "Campbell",
+      "divisions": [
+        "Smythe",
+        "Patrick"
+      ]
+    }
+  ],
+  "schedule": {
+    "gamesPerTeam": 80,
+    "gamesPerOpponent": {
+      "division": 6,
+      "conference": 5,
+      "nonConference": 4
+    },
+    "range": {
+      "division": [
+        6,
+        6
+      ],
+      "conference": [
+        5,
+        5
+      ],
+      "nonConference": [
+        4,
+        5
+      ]
+    },
+    "trimOrder": [
+      "division"
+    ],
+    "addOrder": [
+      "conference",
+      "division"
+    ],
+    "firstDay": "1975-10-07",
+    "lastDay": "1976-04-04",
+    "noGames": []
+  }
+}

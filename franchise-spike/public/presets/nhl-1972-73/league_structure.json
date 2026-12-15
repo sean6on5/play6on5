@@ -1,0 +1,52 @@
+{
+  "file": "NHL94 Franchise league structure",
+  "format": 1,
+  "name": "NHL 1972-73",
+  "season": "1972-73",
+  "era": {
+    "goals": 3.02,
+    "shots": 30.9,
+    "savePct": 0.902
+  },
+  "conferences": [
+    {
+      "name": "NHL",
+      "divisions": [
+        "East",
+        "West"
+      ]
+    }
+  ],
+  "schedule": {
+    "gamesPerTeam": 78,
+    "gamesPerOpponent": {
+      "division": 5,
+      "conference": 5,
+      "nonConference": 2
+    },
+    "range": {
+      "division": [
+        5,
+        6
+      ],
+      "conference": [
+        5,
+        5
+      ],
+      "nonConference": [
+        2,
+        2
+      ]
+    },
+    "trimOrder": [
+      "division"
+    ],
+    "addOrder": [
+      "conference",
+      "division"
+    ],
+    "firstDay": "1972-10-07",
+    "lastDay": "1973-04-01",
+    "noGames": []
+  }
+}

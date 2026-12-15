@@ -1,0 +1,43 @@
+# This repo tracks only the app (franchise-spike) and the NOSE4Web source it builds against.
+# Everything else in this folder (ROMs, the historical database, exports, pictures) stays local.
+/*
+!/.gitignore
+!/franchise-spike/
+!/NOSE4Web Source/
+
+# ROM images are copyrighted and must never be committed
+*.bin
+*.smd
+*.md
+!README.md
+!**/README.md
+!**/docs/*.md
+*.gen
+*.smc
+*.sfc
+*.swc
+*.fig
+*.rom
+*.32x
+# Save files and emulator states
+*.srm
+*.sav
+*.state
+*.st[0-9]
+# Secrets
+.env
+.env.*
+*.pem
+*.key
+# Build output, dependencies and local scratch
+node_modules/
+dist/
+dist-ssr/
+_backup-*/
+_transfer/
+*.log
+*.7z
+*.tgz
+*.zip
+*.db
+.wrangler/
