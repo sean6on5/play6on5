@@ -37,7 +37,7 @@ export interface HacksHost {
 
 export function renderHacksPage(el: HTMLElement, host: HacksHost) {
   if (host.platform !== 'snes') {
-    el.innerHTML = '<div class="box"><h2>Hacks</h2><p class="note">The Hacks page is for the SNES for now. Genesis games use the base ROM\'s hacks as they are.</p></div>'
+    el.innerHTML = '<div class="box"><h2>Hacks</h2><p class="note">The Hacks page needs the SNES ROM.</p></div>'
     return
   }
   const base = host.romBytes()

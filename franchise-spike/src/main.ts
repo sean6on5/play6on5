@@ -14,7 +14,6 @@ import { optionsOf, OT_SHORT, gameOptionsHtml, readGameOptions, type GameOptions
 import { matchupSpider, topPlayersHtml } from './app/team-spider'
 import { lightAtHome } from './snes-matchup'
 import { withTeamEdits, type TeamEdit } from './franchise/team-edits'
-import { openBaseRom } from './matchup-rom'
 import { openRom } from '../../NOSE4Web Source/src/core/rom'
 import type { GameConfig } from '../../NOSE4Web Source/src/core/games'
 import { mountControls, showControlsIn } from './controls'
@@ -69,11 +68,13 @@ const refsOf = (l: League, s: LeagueStructure) => leagueTeams(l.teams as (League
 
 function useRom(file: LeagueFile): boolean {
   try {
-    const p = /\.(sfc|smc)$/i.test(file.name) ? openRom(file.bytes) : openBaseRom(file.bytes)
-    if (p.game.edition === 95) throw new Error('This needs NHL 94 (SNES, or the Genesis).')
+    if (!/\.(sfc|smc)$/i.test(file.name)) throw new Error("This isn't an SNES ROM. The app plays NHL 94 for the SNES: choose its .sfc or .smc file.")
+    let p: ReturnType<typeof openRom>
+    try { p = openRom(file.bytes) } catch { throw new Error("This file isn't NHL 94 for the SNES.") }
+    if (p.game.platform !== 'snes' || p.game.edition === 95) throw new Error('This needs NHL 94 for the SNES.')
     romFile = file; romGame = p.game
     $('rom-status').textContent = `${file.name}: ${p.game.title} (${p.game.productCode}).`
-    if (league && league.platform !== p.game.platform) $('rom-status').textContent += ` The league file is for the ${league.platform === 'snes' ? 'SNES' : 'Genesis'}: choose a ROM for the same console.`
+    if (league && league.platform !== p.game.platform) $('rom-status').textContent += ' The league file is not for the SNES game.'
     return true
   } catch (e) { $('rom-status').textContent = `${file.name}: ${(e as Error).message}`; return false }
 }
@@ -93,7 +94,7 @@ function useLeagueFiles(): boolean {
       out.push(coloured === l.teams.length ? 'Banner colours for every team.'
         : `Banner colours for ${coloured} of ${l.teams.length} teams in the file; the rest use the ROM's colours for their team number.`)
     }
-    if (romGame && romGame.platform !== l.platform) throw new Error(`This league is for the ${l.platform === 'snes' ? 'SNES' : 'Genesis'}, but the ROM is for the ${romGame.platform === 'snes' ? 'SNES' : 'Genesis'}.`)
+    if (romGame && romGame.platform !== l.platform) throw new Error('This league is not for the SNES game.')
     league = l
     if (!structureFile) throw new Error('Choose the league structure.')
     const s = json(structureFile) as LeagueStructure
@@ -779,7 +780,7 @@ $('import-setup-file').addEventListener('change', async (ev) => {
   if (!romFile || !romGame) { await tell('Choose your NHL 94 ROM under Your ROM first: a league set-up never includes the ROM.'); return }
   let s
   try { s = await readSetupFile(new Uint8Array(await file.arrayBuffer())) } catch (e) { await tell(`${file.name}: ${(e as Error).message}`); return }
-  if (s.platform !== romGame.platform) { await tell(`"${s.name}" is a ${s.platform === 'snes' ? 'SNES' : 'Genesis'} league, and your ROM is for the ${romGame.platform === 'snes' ? 'SNES' : 'Genesis'}.`); return }
+  if (s.platform !== romGame.platform) { await tell(`"${s.name}" is not a league for the SNES game.`); return }
   const existing = await loadSetup()
   if (existing && !await ask(`Import "${s.name}"? It takes the place of the set-up in progress${existing.leagueName !== s.leagueName ? ` (of ${existing.leagueName})` : ''}, and its league files become Your files. A season in progress is kept.`, 'Import it')) return
   leagueJson = s.files.league; structureFile = s.files.structure; scheduleFile = s.files.schedule ?? null; pictureFiles = s.files.pictures ?? []

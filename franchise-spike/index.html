@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>NHL 94 Franchise</title>
+  <title>play6on5</title>
   <link rel="icon" href="data:," />
   <link rel="stylesheet" href="./src/style.css" />
 </head>
@@ -71,7 +71,7 @@
         <h2>Your ROM</h2>
         <p class="note">Your NHL 94 ROM stays in this browser and is never uploaded. The page remembers it for next time.</p>
         <div class="files">
-          <label><span class="label-text">NHL 94 ROM (SNES: <code>.sfc</code>; or Genesis)</span> <input type="file" id="rom-file" accept=".sfc,.smc,.bin,.md,.gen,.smd" /></label>
+          <label><span class="label-text">NHL 94 ROM for the SNES (<code>.sfc</code> or <code>.smc</code>)</span> <input type="file" id="rom-file" accept=".sfc,.smc" /></label>
           <label hidden><span class="label-text">League file (<code>nhl94snes_2025-26_league.json</code> or <code>nhl94_project.json</code>)</span> <input type="file" id="league-file" accept=".json,application/json" /></label>
           <label hidden><span class="label-text">League structure (<code>league_structure.json</code>)</span> <input type="file" id="structure-file" accept=".json,application/json" /></label>
           <label hidden><span class="label-text">Schedule (<code>schedule.json</code>, optional: one is made from the structure if left out)</span> <input type="file" id="schedule-file" accept=".json,application/json" /></label>
@@ -310,7 +310,7 @@
   </dialog>
 
   <footer class="note">
-    Emulation: snes9x2010 and Genesis Plus GX (both non-commercial licences). ROM editing: NOSE4Web (GPL-3.0-or-later).
+    Emulation: snes9x2010 (non-commercial licence). ROM editing: NOSE4Web (GPL-3.0-or-later).
     Box score addresses: NHL94 Match Viewer (MIT) and the NHL94SNES disassembly. No ROM is included.
   </footer>
   <script type="module" src="./src/main.ts"></script>

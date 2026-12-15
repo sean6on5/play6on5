@@ -71,7 +71,7 @@ export function readLeague(json: LeagueFile, pictureFiles: LeagueFile[] = []): L
   try { file = JSON.parse(new TextDecoder().decode(json.bytes)) } catch { throw new LeagueError(`${json.name} isn't a JSON file.`) }
   if (file?.file !== 'NOSE4Web project') throw new LeagueError(`${json.name} isn't a NOSE4Web project file.`)
   const platform = file.game === 'NHL 94' ? 'genesis' : /^NHL '94 \(SNES\)/.test(file.game ?? '') ? 'snes' : null
-  if (!platform) throw new LeagueError(`This league is for ${file.game ?? 'another game'}; only NHL 94 leagues (SNES or Genesis) work.`)
+  if (!platform) throw new LeagueError(`This league is for ${file.game ?? 'another game'}; only NHL 94 leagues for the SNES work.`)
   if (!Array.isArray(file.teams) || file.teams.length < 2) throw new LeagueError('A league needs at least two teams.')
   file.teams.forEach((t, i) => {
     const bad = checkTeam(t)
