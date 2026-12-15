@@ -1,0 +1,65 @@
+{
+  "name": "play6on5-desktop",
+  "version": "0.1.0",
+  "description": "play6on5 for the Steam Deck and Linux PCs",
+  "main": "main.js",
+  "scripts": {
+    "web": "cd ../franchise-spike && npm ci && npm run build",
+    "start": "electron .",
+    "dist": "npm run web && electron-builder --linux AppImage",
+    "pack": "electron-builder --linux AppImage"
+  },
+  "author": "play6on5",
+  "license": "GPL-3.0-or-later",
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  },
+  "productName": "play6on5",
+  "build": {
+    "appId": "com.play6on5.desktop",
+    "productName": "play6on5",
+    "artifactName": "play6on5-${version}-x86_64.AppImage",
+    "files": [
+      "main.js",
+      "preload.js",
+      "build/icon.png",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../franchise-spike/dist",
+        "to": "web",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "directories": {
+      "output": "out",
+      "buildResources": "build"
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "category": "Game",
+      "icon": "build/icon.png",
+      "desktop": {
+        "entry": {
+          "StartupWMClass": "play6on5"
+        }
+      }
+    },
+    "compression": "normal",
+    "publish": null,
+    "afterPack": "./after-pack.js",
+    "executableName": "play6on5"
+  },
+  "desktopName": "play6on5.desktop"
+}
