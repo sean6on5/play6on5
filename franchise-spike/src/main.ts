@@ -24,6 +24,7 @@ import { readLooksFile, type LooksFile, type TeamLook } from './app/team-looks'
 import { loadLeague, saveLeague, DEFAULT_LEAGUE, PERIOD_LENGTHS, LINE_CHANGES, GOALIES, DIFFICULTIES, type LeagueSettings } from './league'
 import { readLeague as readLeagueFile, type League, type LeagueFile, type LeagueTeam, leagueTeamName } from './league-data'
 import { recall, remember, forget } from './store'
+import { toFranchiseBase } from './snes-base-patch'
 import { PRESETS, fetchPreset, fetchPresetSetup, fetchPresetLooks, presetInUse, setPresetInUse, presetsChecked, presetSeasonLabel } from './app/presets'
 import { leagueTeams, STRUCTURE_MARK, type LeagueStructure, type TeamLeagueEntry } from './franchise/structure'
 import { makeSchedule, type Schedule, type ScheduledGame } from './franchise/schedule'
@@ -66,17 +67,21 @@ const bytesOf = async (f: File, name = f.name): Promise<LeagueFile> => ({ name, 
 const json = (f: LeagueFile) => JSON.parse(new TextDecoder().decode(f.bytes))
 const refsOf = (l: League, s: LeagueStructure) => leagueTeams(l.teams as (LeagueTeam & { league?: TeamLeagueEntry })[], s)
 
-function useRom(file: LeagueFile): boolean {
+// Any ROM loaded becomes the franchise's base ROM (src/snes-base-patch.ts): the original game is
+// patched to it, the base is used as it is, and other ROMs are turned away. Says whether the ROM is in
+// use, and whether it was patched (so the patched one is what the browser remembers).
+async function useRom(file: LeagueFile): Promise<{ ok: boolean; patched: boolean }> {
   try {
     if (!/\.(sfc|smc)$/i.test(file.name)) throw new Error("This isn't an SNES ROM. The app plays NHL 94 for the SNES: choose its .sfc or .smc file.")
+    const base = await toFranchiseBase(file.bytes)
     let p: ReturnType<typeof openRom>
-    try { p = openRom(file.bytes) } catch { throw new Error("This file isn't NHL 94 for the SNES.") }
+    try { p = openRom(base.bytes) } catch { throw new Error("This file isn't NHL 94 for the SNES.") }
     if (p.game.platform !== 'snes' || p.game.edition === 95) throw new Error('This needs NHL 94 for the SNES.')
-    romFile = file; romGame = p.game
-    $('rom-status').textContent = `${file.name}: ${p.game.title} (${p.game.productCode}).`
+    romFile = { name: file.name, bytes: base.bytes }; romGame = p.game
+    $('rom-status').textContent = `${file.name}: ${p.game.title} (${p.game.productCode})${base.patched ? ', patched to the franchise base ROM' : ''}.`
     if (league && league.platform !== p.game.platform) $('rom-status').textContent += ' The league file is not for the SNES game.'
-    return true
-  } catch (e) { $('rom-status').textContent = `${file.name}: ${(e as Error).message}`; return false }
+    return { ok: true, patched: base.patched }
+  } catch (e) { $('rom-status').textContent = `${file.name}: ${(e as Error).message}`; return { ok: false, patched: false } }
 }
 
 // Reads the league file, structure and schedule together; says what's missing or wrong.
@@ -318,7 +323,7 @@ const fileInput = (id: string, use: (f: LeagueFile) => Promise<void> | void) =>
     const f = (ev.target as HTMLInputElement).files?.[0]; if (!f) return
     await use(await bytesOf(f)); await showBegin()
   })
-fileInput('rom-file', async (f) => { if (useRom(f)) await remember('rom', f) })
+fileInput('rom-file', async (f) => { if ((await useRom(f)).ok) await remember('rom', romFile!) })
 fileInput('league-file', async (f) => { leagueJson = f; setPresetInUse(null); presetKind = 'files'; useLeagueFiles(); await remember('league', f) })
 fileInput('structure-file', async (f) => { structureFile = f; setPresetInUse(null); presetKind = 'files'; useLeagueFiles(); await remember('structure', f) })
 fileInput('schedule-file', async (f) => { scheduleFile = f; setPresetInUse(null); presetKind = 'files'; useLeagueFiles(); await remember('schedule', f) })
@@ -336,7 +341,7 @@ $('forget').addEventListener('click', async () => {
 
 void recall().then(async (r) => {
   await presetsChecked
-  if (r.rom) useRom(r.rom)
+  if (r.rom && (await useRom(r.rom)).patched) await remember('rom', romFile!)   // a ROM remembered before patching came in
   leagueJson = r.league ?? null; structureFile = r.structure ?? null; scheduleFile = r.schedule ?? null; pictureFiles = r.pictures ?? []
   // A prepared season in use: its files as they are now (an update reaches seasons already set up
   // and played); the copy kept in the browser if they can't be had.

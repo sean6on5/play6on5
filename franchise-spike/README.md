@@ -195,6 +195,7 @@ emulator can skip drawing (`setSkipVideo`) for these runs; the game plays exactl
 | `src/league-data.ts` | Reads a league: the project file's teams and the picture set |
 | `src/matchup-rom.ts` | Builds a game's ROM: league hacks, home and visitors into teams 1 and 2, pictures, photos, Game Setup |
 | `src/store.ts` | Remembers the ROM and league files in the browser (IndexedDB) |
+| `src/snes-base-patch.ts` | Turns the ROM a player loads into the franchise base ROM: the original NHL '94 (USA, CRC32 42212A77, a 512-byte copier header is dropped) is patched with `public/patches/nhl94-snes-usa-to-franchise-base.bps`; the base itself (CRC32 AF6440E8, SHA-1 97f7820c…) is used as it is; any other ROM is turned away |
 | `src/franchise/` | League structure, schedule maker, game sim, season record and standings |
 | `scripts/` | `make-league.ts` (league files from the CSV), `sim-season.ts` (a whole season, printed) |
 | `tools/` | Playing NHL 94 headless for data, and fitting the sim to it |
@@ -247,4 +248,4 @@ setjmp), and no probing for CD images.
 - This spike: GPL-3.0-or-later (it uses NOSE4Web's code).
 - Genesis Plus GX: its own non-commercial licence.
 - Box score addresses: NHL94 Match Viewer (MIT).
-- No ROM is included.
+- No ROM is included. The BPS patch only turns the original game into the base ROM.
