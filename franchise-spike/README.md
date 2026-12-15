@@ -243,9 +243,88 @@ setjmp), and no probing for CD images.
 - The period length table has a fourth entry the menu never offers; value 3 is not a menu choice.
 - "Auto" line changes reads back as 0 once play starts; the game keeps that choice elsewhere.
 
+## Credits
+
+play6on5 stands on the work of the NHL '94 community. Thank you to everyone below.
+
+### Built on
+
+- **NOSE4Web** by **Tickenest** (GPL-3.0-or-later): the ROM editing, the SNES hacks and much of
+  the team, player, picture and line code, used from `../NOSE4Web Source`. NOSE4Web is based on
+  **NOSE, the NHL Old Skool Editor**, by **wboy**; the colour preview templates in
+  `public/templates` (`sprites.idx`, `strip.idx`) come from NOSE's templates by way of NOSE4Web.
+  See NOSE4Web's own README for its full credits.
+- **King of 94** ([kingof94.web.app](https://kingof94.web.app)): its builds of snes9x2010 (with
+  the SA-1) and Genesis Plus GX are the emulator cores here, and its work showed how to play
+  NHL '94 in the browser.
+- **The franchise base ROM** (`public/patches/nhl94-snes-usa-to-franchise-base.bps`): built on
+  **McMarkis**'s (Mhopkinsinc) SA-1 conversion, with his 32-team layout and score box logos, plus
+  the hacks below. Fighting on the SNES is McMarkis's port of the NHLPA 93 fights, and the time on
+  ice count is his code, both used with his permission.
+
+### Game knowledge and hacks
+
+- The **NHL94SNES** disassembly ([github.com/abdulahmad/NHL94SNES](https://github.com/abdulahmad/NHL94SNES))
+  by **abdulahmad**, with **chaos**, **StaticEck**, **McMarkis** and **Drezz**, and special thanks
+  to **smozoma** and **kingraph**.
+- **NHL94SNESVault** ([github.com/Mhopkinsinc/NHL94SNESVault](https://github.com/Mhopkinsinc/NHL94SNESVault))
+  by **McMarkis**: the SNES patches behind many of the hacks.
+- The **NHL94 Match Viewer** project ([github.com/nhl94dotcom/NHL94MatchViewer](https://github.com/nhl94dotcom/NHL94MatchViewer), MIT):
+  most of the fixes and their tests in the game, and the RAM addresses the box scores are read from.
+- **smozoma** (Michael Capewell): hacks from smozROM ([github.com/nhl94dotcom/smozROM](https://github.com/nhl94dotcom/smozROM), GPL-3.0-or-later), by way of NOSE4Web.
+- **chaos**: the Genesis fighting patch ([github.com/Chaos81/nhl94-patches](https://github.com/Chaos81/nhl94-patches)),
+  made with McMarkis and AbdulBCRT, MIT, Copyright (c) 2025 Chaos81; and the puck friction finding.
+- **Vancecookcobxin**: the NHL '95 fighting patch data, included in NOSE4Web with credit.
+- **TheTome**: the no-icing finding. League members and the NHL94 forums: other fixes and ideas,
+  as each hack's description says.
+
+### Emulators
+
+- **snes9x2010** (libretro), descended from Snes9x 1.52: Copyright (c) 1996-2010 Gary Henderson,
+  Jerremy Koot and the other Snes9x authors listed in its licence. Free for **non-commercial use
+  only**; see `public/licenses/snes9x-LICENSE.txt`. Built from King of 94's SNES source with
+  `core-build/snes9x-widescreen.patch` and `core-build/shim-snes.c`.
+- **snes_ntsc** by Shay Green (blargg), LGPL-2.1 (`public/licenses/snes_ntsc-LGPL-2.1.txt`), compiled into `snes9x.wasm`.
+- **libretro-common** and `libretro.h`, Copyright (C) 2010-2024 The RetroArch team, MIT.
+- **Genesis Plus GX**: Copyright (c) 1998-2003 Charles MacDonald, (c) 2007-2017 Eke-Eke, some
+  portions copyright Nicola Salmoria and the MAME team. Not to be sold or used commercially; see
+  `public/licenses/GPGX-LICENSE.txt`.
+- The **Steam Deck / Linux AppImage** (the `steamdeck-appimage` branch) wraps the site in
+  **Electron** (MIT), which bundles **Chromium** (its licences ship in the AppImage as
+  `LICENSES.chromium.html`).
+
+### Fonts
+
+- **NHL 94 Banner Font** by **Luigi-San** (2012, made with FontStruct),
+  [fontstruct.com/fontstructions/show/693738](https://fontstruct.com/fontstructions/show/693738/nhl_94_banner_font),
+  licensed [CC BY-ND 3.0](https://creativecommons.org/licenses/by-nd/3.0/). Used unmodified.
+- **NHL '94** menu font by **clockwise** (2006). _TODO: source and licence to confirm._
+
+### Data
+
+- **Franchise Hockey Manager** (OOTP Developments): the seasons' players, ratings, bios,
+  contracts, schedules and team colours come from FHM's exports (`tools/fhm-season.ts`).
+  _TODO: confirm FHM's terms allow sharing data made from its exports._
+- **Jersey numbers** (`tools/jersey-numbers.csv`): from FHM's historical database, compiled by **Puck**.
+- **NHL rosters** for "2026-27 (live)": the NHL's public (unofficial) web API, `api-web.nhle.com`.
+- **Hockey-Reference** ([hockey-reference.com](https://www.hockey-reference.com)): league scoring
+  averages for simmed games, and the point shares method (`tools/point-shares.ts`).
+- **College Hockey News**: the KRACH method ([collegehockeynews.com/info/?d=krach](https://www.collegehockeynews.com/info/?d=krach)).
+- **Team logos**: the NHL's and the schools' own logos, used to make era looks. _TODO: note the source of the `Logos/` folder._
+- **Flags** (`public/flags`): _TODO: source and licence to confirm._
+
+### Not affiliated
+
+play6on5 is a free, non-commercial fan project. It is not affiliated with or endorsed by Electronic
+Arts, the NHL, the NHLPA, the NCAA, or any team or school. NHL '94 is a trademark of Electronic Arts;
+team names, logos and marks belong to their owners. No ROM is included: you need your own copy of the
+game.
+
 ## Licences
 
-- This spike: GPL-3.0-or-later (it uses NOSE4Web's code).
-- Genesis Plus GX: its own non-commercial licence.
-- Box score addresses: NHL94 Match Viewer (MIT).
+- play6on5: GPL-3.0-or-later (it uses NOSE4Web's code). The source is this repository,
+  [github.com/sean6on5/play6on5](https://github.com/sean6on5/play6on5).
+- snes9x2010 and Genesis Plus GX: their own **non-commercial** licences (above). The site must stay
+  free: no charging for it, and no selling or bundling it in a commercial product.
+- Box score addresses and fixes: NHL94 Match Viewer (MIT). Genesis fighting: chaos's patch (MIT).
 - No ROM is included. The BPS patch only turns the original game into the base ROM.
