@@ -59,6 +59,8 @@ export interface HubActions {
   begin(userTeam: string): void             // set-up: Begin season (or Start the expansion draft)
   backToSetup(): void                        // the expansion draft: back to set-up (the draft undone)
   settingsChanged(): void                    // set-up: the alignment changed (the playoff rounds' names)
+  realLeague(): Promise<void>                // between seasons: the real league's changes (real-league.ts)
+  followRealLeague(on: boolean): Promise<void> // the switch: on makes them, off undoes them
 }
 
 export class Hub {
@@ -235,6 +237,11 @@ export class Hub {
     // December 25 with the World Juniors waiting: its set-up first.
     if (!setup && this.f.wjcDue()) this.mode = 'wjc'
     if (!setup && this.f.intlDue()) this.mode = 'intl'
+    // A tournament just over: its recap first, once (Sean 2026-12-15).
+    const ended = this.f.intlCurrent()?.t
+    if (!setup && ended?.status === 'done' && !ended.recapSeen) { this.mode = 'intl'; this.intl.tab = 'today' }
+    const wj = this.f.save.wjc
+    if (!setup && wj?.status === 'done' && wj.final && !wj.recapSeen && this.wjcShown()) { this.mode = 'wjc'; this.wjc.tab = 'today' }
     if (setup || (this.mode === 'wjc' && !this.wjcShown()) || (this.mode === 'intl' && !this.intlShown())) this.mode = 'club'
     const intlNow = !setup && this.intlShown()
     $('view-wjc').hidden = setup || (!this.wjcShown() && !intlNow)
@@ -346,6 +353,17 @@ export class Hub {
       $('setup-intro').innerHTML = between
         ? `<h2>Set up the ${esc(f.structure.season)} season</h2><p class="note">Before the new season begins, you can change the league's rules, tied games and tournaments, add teams (${f.isCollege ? 'a portal draft' : 'an expansion draft'} or built rosters), change how the schedule is made and the league's alignment. Then click <b>Begin season</b>. Once it begins, the schedule and alignment are set.</p>`
         : `<h2>Set up your season</h2><p class="note">Check the league's rules, the teams, how the schedule is made and the league's alignment, then pick your team and click <b>Begin season</b>. Once the season begins, the schedule and alignment are set; rules and teams can still be changed.</p>`
+      // The real league's changes between seasons (Sean 2026-12-15, real-league.ts).
+      const real = between ? f.save.real : undefined
+      if (real) {
+        const list = real.follow && real.season === f.structure.season ? real.changes ?? [] : []
+        $('setup-intro').insertAdjacentHTML('beforeend', `<div class="real-league"><label><input type="checkbox" id="real-follow"${real.follow ? ' checked' : ''}${f.draft?.started ? ' disabled' : ''}> Follow the real NHL's changes between seasons</label>
+          <p class="note">${!real.follow ? 'Your league stays as it is: no new teams, moves, renames or realignment from the real NHL.'
+            : real.season !== f.structure.season ? 'Looking up the real NHL\'s changes for this season...'
+            : list.length ? `The real NHL's changes for ${esc(f.structure.season)}, made below (turn this off to undo them):` : `The real NHL didn't change its teams or alignment for ${esc(f.structure.season)}.`}</p>
+          ${list.length ? `<ul>${list.map((c) => `<li>${esc(c)}</li>`).join('')}</ul>` : ''}</div>`)
+        $<HTMLInputElement>('real-follow').addEventListener('change', (e) => { const box = e.target as HTMLInputElement; box.disabled = true; void this.act.followRealLeague(box.checked) })
+      }
       const begin = $<HTMLButtonElement>('begin-season')
       if (f.draft?.started) {
         const clock = f.onTheClock()
@@ -420,7 +438,7 @@ export class Hub {
     }
     // The NHL off-season, once the Stanley Cup is won (Sean 2026-12-04).
     if (!f.isCollege && f.seasonOver()) {
-      renderNhlOffseason(el, { f, game: this.game, teamTag: (k) => this.teamTag(k), bracketHtml: (po) => this.bracketHtml(po, false, true), regulationSeconds: () => this.act.regulationSeconds(), save: () => this.save(),
+      renderNhlOffseason(el, { f, game: this.game, teamTag: (k) => this.teamTag(k), bracketHtml: (po) => this.bracketHtml(po, false, true), regulationSeconds: () => this.act.regulationSeconds(), save: () => this.save(), realLeague: () => this.act.realLeague(),
         refresh: () => { this.leagueDate = ''; if (this.f.settingUp) { this.settingsPage = 'league'; this.act.settingsChanged() } this.show('today') } })
       return
     }

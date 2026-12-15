@@ -119,6 +119,9 @@ export interface FranchiseSave {
   offers?: import('./trades').TradeOffer[]
   // Seasons played before this one.
   history?: SeasonHistory[]
+  // A save begun from a prepared NHL season follows the real league between seasons (Sean
+  // 2026-12-15, real-league.ts): new teams, moves and renames, alignment, the schedule and rules.
+  real?: import('./real-league').RealLeague
 }
 // Every YYYY-M-D string in a value, as YYYY-MM-DD.
 export function padDates<T>(x: T): T {
@@ -256,6 +259,7 @@ export class Franchise {
     this.save.startedAt = new Date().toISOString()
     delete this.save.setup
     delete this.save.nextSeason
+    if (this.save.real) { delete this.save.real.before; delete this.save.real.changes }
     this.averages = null
     this.prepareIntl()
   }
@@ -381,6 +385,8 @@ export class Franchise {
     this.recompose()
   }
   private recompose() { this.baseLeague = this.composed(); this.layEdits() }
+  // The league laid again after the save's parts were put back (real-league.ts undo).
+  relay() { if (this.save.structure) this.structure = this.save.structure; this.averages = null; this.recompose() }
 
   // ------------------------------------------------------------------ Settings › Teams
   get newTeams(): NewTeam[] { return this.save.newTeams ?? [] }

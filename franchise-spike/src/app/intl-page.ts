@@ -16,6 +16,7 @@ import {
   defaultCountries, describeTied, eventDays, isOutOf, koRounds, type Intl, type IntlEvent, type FormatKey, type Slot,
 } from '../franchise/intl'
 import { ask } from './ask'
+import { intlLeadersHtml, intlRecapHtml, drawIntlPhotos, type IntlStatsCtx } from './intl-stats'
 import { renderLines, countrySeason, type LinesSource } from './lines-editor'
 import type { Team } from '../../../NOSE4Web Source/src/core/team'
 import { intlPoolFor } from './intl-pool'
@@ -56,7 +57,7 @@ export function formatWords(e: IntlEvent): string {
 }
 
 export class IntlPage {
-  tab: 'today' | 'groups' | 'bracket' | 'schedule' | 'rosters' | 'lines' = 'today'
+  tab: 'today' | 'groups' | 'bracket' | 'schedule' | 'stats' | 'rosters' | 'lines' = 'today'
   private draft: { id: string; event: IntlEvent; user: string; roster: Set<number> | null; sort: string; role: 'F' | 'D' | 'G' } | null = null
   private eligibleCache: { key: string; list: WjcPlayer[] } | null = null
   private rosterView = ''
@@ -255,11 +256,13 @@ export class IntlPage {
   // ------------------------------------------------------------------ the tournament
   private tournament(t: Intl) {
     // Lines: any country's; the user's own can be changed (Sean 2026-12-15).
-    const tabs = (['today', 'groups', 'bracket', 'schedule', 'rosters', 'lines'] as const).map((x) => `<button data-itab="${x}"${this.tab === x ? ' class="on"' : ''}>${{ today: 'Today', groups: t.format === 'series' ? 'Series' : 'Standings', bracket: 'Knockout', schedule: 'Schedule', rosters: 'Rosters', lines: 'Lines' }[x]}</button>`).join('')
+    const tabs = (['today', 'groups', 'bracket', 'schedule', 'stats', 'rosters', 'lines'] as const).map((x) => `<button data-itab="${x}"${this.tab === x ? ' class="on"' : ''}>${{ today: t.status === 'done' ? 'Recap' : 'Today', groups: t.format === 'series' ? 'Series' : 'Standings', bracket: 'Knockout', schedule: 'Schedule', stats: 'Stats', rosters: 'Rosters', lines: 'Lines' }[x]}</button>`).join('')
     let html = `<div class="toggle wjc-tabs">${tabs}</div>`
     if (t.status === 'skipped') html = `<div class="box"><h2>${esc(t.name)}</h2><p>You skipped it.</p></div>`
     else {
-      if (this.tab === 'today') html += this.todayHtml(t) + this.medalsHtml(t)
+      // Once it's over, Today is the recap (Sean 2026-12-15).
+      if (this.tab === 'today') html += t.status === 'done' && t.medals ? intlRecapHtml(this.statsCtx(t)) : this.todayHtml(t) + this.medalsHtml(t)
+      if (this.tab === 'stats') html += intlLeadersHtml(this.statsCtx(t))
       if (this.tab === 'groups') html += `<div class="two">${t.groups.map((_, gi) => this.groupHtml(t, gi)).join('')}</div>`
       if (this.tab === 'bracket') html += this.bracketHtml(t)
       if (this.tab === 'schedule') html += this.scheduleHtml(t)
@@ -270,12 +273,25 @@ export class IntlPage {
       }
     }
     this.el.innerHTML = html
+    if (this.tab === 'today' && t.status === 'done' && t.medals) {
+      drawIntlPhotos(this.el, this.f(), this.game, this.statsCtx(t))
+      if (!t.recapSeen) { t.recapSeen = true; this.store(t); void this.act.save() }
+    }
     const linesEl = this.el.querySelector<HTMLElement>('#intl-lines')
     if (linesEl) this.linesInto(t, linesEl)
     this.el.querySelectorAll<HTMLButtonElement>('[data-itab]').forEach((b) => b.addEventListener('click', () => { this.tab = b.dataset.itab as IntlPage['tab']; this.tournament(t) }))
     this.el.querySelectorAll<HTMLButtonElement>('button[data-iact]').forEach((b) => b.addEventListener('click', () => void this.action(t, b.dataset.iact!, Number(b.dataset.id))))
     this.el.querySelector<HTMLSelectElement>('#intl-lines-pick')?.addEventListener('change', (ev) => { this.linesView = (ev.target as HTMLSelectElement).value; this.tournament(t) })
     this.el.querySelector<HTMLSelectElement>('#intl-roster-pick')?.addEventListener('change', (ev) => { this.rosterView = (ev.target as HTMLSelectElement).value; this.tournament(t) })
+  }
+
+  private statsCtx(t: Intl): IntlStatsCtx {
+    const label = t.format === 'series' ? ['Winner', 'Runner-up'] : t.kind === 'olympics' ? ['Gold', 'Silver', 'Bronze'] : ['Champion', 'Runner-up', 'Third']
+    return {
+      name: t.name, season: t.season, teams: (this.f().intlTeams.get(t.id) ?? new Map()) as unknown as IntlStatsCtx['teams'], user: t.user,
+      year: t.slot === 'mid' ? t.year - 1 : t.year, medals: t.medals ?? [], medalNames: label, tag: (k) => this.tag(t, k),
+      clubOf: (p) => this.clubOf(p as WjcPlayer), regulationSeconds: 3 * this.act.simSettings().periodSeconds,
+    }
   }
 
   // The user's country's lines, kept with the tournament.

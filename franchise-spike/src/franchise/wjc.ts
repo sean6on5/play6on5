@@ -70,6 +70,7 @@ export interface Wjc {
   nextGroups?: { A: string[]; B: string[] }   // next year's, from this year's finish
   lines?: Record<string, number[][]>    // the user's own lines for his country (else built from ratings)
   goalieOrder?: Record<string, number[]>
+  recapSeen?: boolean                   // the end-of-tournament recap has been shown
 }
 
 // ------------------------------------------------------------------ dates

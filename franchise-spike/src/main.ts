@@ -21,6 +21,7 @@ import { renderAppSettings, playNowHacks } from './app/app-settings'
 import { TeamEditor } from './app/team-editor'
 import { decodePng } from './app/player'
 import { readLooksFile, type LooksFile, type TeamLook } from './app/team-looks'
+import { applyRealLeague, undoRealLeague, realSeasonId, isRealPreset, type RealTeam } from './app/real-league'
 import { loadLeague, saveLeague, DEFAULT_LEAGUE, PERIOD_LENGTHS, LINE_CHANGES, GOALIES, DIFFICULTIES, type LeagueSettings } from './league'
 import { readLeague as readLeagueFile, type League, type LeagueFile, type LeagueTeam, leagueTeamName } from './league-data'
 import { recall, remember, forget } from './store'
@@ -247,6 +248,8 @@ async function openSetup() {
         return
       }
       f = Franchise.setup(league!, structure!, first)
+      // A prepared NHL season: the save follows the real league between seasons (real-league.ts).
+      { const p = presetInUse(); if (isRealPreset(p)) f.save.real = { preset: p!, follow: true } }
       // A season from Franchise Hockey Manager plays its own schedule (the real one) when it came with it.
       f.save.useScheduleFile = !!(league!.extra && schedule)
       // The World Juniors (Sean 2026-11-30): on for a season with a World Juniors pool.
@@ -598,10 +601,66 @@ function openHub(f: Franchise) {
       begin: (team) => void beginSeason(team),
       backToSetup: () => void backToSetup(),
       settingsChanged: () => showSettings(),
+      followRealLeague: (on) => followRealLeague(on),
+      realLeague: () => (franchise ? realLeagueChanges(franchise) : Promise.resolve()),
     })
   } else hub.f = f
   screen('hub')
   hub.show(f.settingUp ? 'settings' : 'today')
+  if (f.save.nextSeason) void realLeagueChanges(f)
+}
+
+// ---- The real league between seasons (Sean 2026-12-15, real-league.ts): next season's prepared files
+// laid over the set-up after the off-season, once a season. A save from before it began takes the
+// prepared season in use, if it's this save's league.
+function realOf(f: Franchise) {
+  if (f.isCollege || f.fileLeague.extra?.league !== 'NHL') return null
+  if (!f.save.real) { const p = presetInUse(); if (isRealPreset(p) && league?.name === f.save.leagueName) f.save.real = { preset: p!, follow: true } }
+  return f.save.real ?? null
+}
+let realBusy = false
+async function realLeagueChanges(f: Franchise, again = false) {
+  const real = realOf(f)
+  if (!real || !f.save.nextSeason || realBusy) return
+  const season = f.structure.season
+  if (!again && (real.season === season || !real.follow)) return
+  const id = realSeasonId(season)
+  if (!id) { real.season = season; real.changes = []; await f.persist(); return }
+  if (f.draft?.started) return
+  realBusy = true
+  try {
+    const p = PRESETS.find((x) => x.id === id)!, files = await fetchPreset(p)
+    const next = { id, league: readLeagueFile(files.league), structure: json(files.structure) as LeagueStructure }
+    const looks = await fetchPresetLooks(id), year = Number(season.slice(0, 4))
+    const rom = romGame?.platform === 'snes' ? romFile?.bytes ?? null : null, project = rom ? openRom(rom) : null
+    // The season's default look for the team, else one from its colours and logo; its names come after.
+    const LOOK_PARTS = ['palette', 'bannerText', 'bannerColours', 'songs', 'crest', 'snesLogo', 'snesCentreIce', 'snesCentreIceColours', 'snesCentreIceJersey', 'snesScoreLogo', 'pictures', 'alternates', 'homeHalf'] as const
+    const lookOf = async (t: RealTeam, slot: number, edit: TeamEdit): Promise<TeamEdit> => {
+      if (!rom || !project) return { ...edit }
+      try {
+        const look = looks ? lookFor(looks.looks, t as never, year) : undefined
+        if (look) return withLook(rom, project, slot, edit, look, true, t.palette).edit
+        const plain: TeamEdit = { ...edit }
+        for (const k of LOOK_PARTS) delete plain[k]
+        return { ...plain, palette: t.palette.slice(), ...await pnDefaultEdit(rom, project, { ...t, league: { ...t.league!, look: slot, borrowed: true } } as LeagueTeam) }
+      } catch (e) { console.warn('real league look', e); return { ...edit } }
+    }
+    f.save.real!.follow = true
+    await applyRealLeague(f, next, lookOf)
+    if (f.save.leagueSettings) setSettings(f.save.leagueSettings)
+    await f.persist()
+  } catch (e) { console.warn('real league', e); await tell(`The real league's changes for ${season} couldn't be made: ${(e as Error).message}`) }
+  finally { realBusy = false }
+  if (franchise === f) { showSettings(); hub?.show() }
+}
+async function followRealLeague(on: boolean) {
+  const f = franchise
+  if (!f?.save.real) return
+  if (on) { await realLeagueChanges(f, true); return }
+  try { undoRealLeague(f) } catch (e) { await tell((e as Error).message); hub?.show(); return }
+  if (f.save.leagueSettings) setSettings(f.save.leagueSettings)
+  await f.persist()
+  showSettings(); hub?.show()
 }
 
 $('continue').addEventListener('click', () => {

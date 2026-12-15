@@ -71,6 +71,15 @@ async function countryPhotoDrawer(fr: Franchise, g: GameConfig, code: string, ye
   }
 }
 
+// A country's player's photo: his club's (in its colours) when he plays in the league, else one in
+// the country's colours (Sean 2026-12-15). For the hover card and the tournament recap.
+export function countryPlayerPhoto(fr: Franchise, g: GameConfig, code: string, year: number, pl: { name: string; attributes: number[]; club?: string }, goalie: boolean): Promise<((c: HTMLCanvasElement) => void) | null> {
+  const club = pl.club
+  const ck = club && fr.byKey.has(club) ? fr.team(club).players.findIndex((p) => photoName(p.name) === photoName(pl.name)) : -1
+  const own = club && ck >= 0 ? photoDrawer(fr, g, club, ck) : null
+  return own ? Promise.resolve(own) : countryPhotoDrawer(fr, g, code, year, pl, goalie).catch(() => null)
+}
+
 export function installPlayerHover(f: () => Franchise | null, game: () => GameConfig | null, romBytes: () => Uint8Array | null) {
   romOf = romBytes
   const tip = document.createElement('div')
@@ -114,12 +123,7 @@ export function installPlayerHover(f: () => Franchise | null, game: () => GameCo
     // A country's player: his club's photo in its colours when he plays in the league, else the
     // country's colours (Sean 2026-12-15).
     let later: Promise<((c: HTMLCanvasElement) => void) | null> | null = null
-    if (country) {
-      const club = (pl as { club?: string }).club
-      const ck = club && fr.byKey.has(club) ? fr.team(club).players.findIndex((p) => photoName(p.name) === photoName(name)) : -1
-      if (club && ck >= 0) photo = photoDrawer(fr, g, club, ck)
-      if (!photo) later = countryPhotoDrawer(fr, g, key, countryYear, pl, goalie).catch(() => null)
-    }
+    if (country) later = countryPlayerPhoto(fr, g, key, countryYear, pl as { name: string; attributes: number[]; club?: string }, goalie)
     const canvas = photo || later ? '<canvas class="tip-photo"></canvas>' : ''
     const draw = photo ? () => photo!(tip.querySelector<HTMLCanvasElement>('.tip-photo')!) : null
     if (later) void later.then((d) => { const c = tip.querySelector<HTMLCanvasElement>('.tip-photo'); if (current === el && c) { if (d) d(c); else c.remove() } })

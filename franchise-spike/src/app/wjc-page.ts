@@ -16,6 +16,7 @@ import { ask } from './ask'
 import { wjcPoolFor } from './wjc-pool'
 import { esc, dateLong, dateShort, table, sourceLabel, boxScoreHtml } from './views'
 import { renderLines, countrySeason, type LinesSource } from './lines-editor'
+import { intlLeadersHtml, intlRecapHtml, drawIntlPhotos, type IntlStatsCtx } from './intl-stats'
 import type { Team } from '../../../NOSE4Web Source/src/core/team'
 
 export interface WjcActions {
@@ -33,7 +34,7 @@ export const countryTag = (code: string) => `<span class="country">${flagImg(cod
 const POS_ORDER = ['G', 'LD', 'RD', 'C', 'LW', 'RW']
 
 export class WjcPage {
-  tab: 'today' | 'groups' | 'bracket' | 'schedule' | 'rosters' | 'lines' = 'today'
+  tab: 'today' | 'groups' | 'bracket' | 'schedule' | 'stats' | 'rosters' | 'lines' = 'today'
   private draft: { groups: { A: string[]; B: string[] }; user: string; roster: Set<number> | null; sort: string; role: 'F' | 'D' | 'G' } | null = null
   private eligibleCache: { code: string; list: WjcPlayer[] } | null = null
   private rosterView = ''
@@ -204,9 +205,12 @@ export class WjcPage {
   private tournament() {
     const f = this.f(), w = f.save.wjc!
     // Lines: any country's; the user's own can be changed (Sean 2026-12-15).
-    const tabs = (['today', 'groups', 'bracket', 'schedule', 'rosters', 'lines'] as const).map((t) => `<button data-wtab="${t}"${this.tab === t ? ' class="on"' : ''}>${{ today: 'Today', groups: 'Groups', bracket: 'Knockout', schedule: 'Schedule', rosters: 'Rosters', lines: 'Lines' }[t]}</button>`).join('')
+    const over = w.status === 'done' && !!w.final
+    const tabs = (['today', 'groups', 'bracket', 'schedule', 'stats', 'rosters', 'lines'] as const).map((t) => `<button data-wtab="${t}"${this.tab === t ? ' class="on"' : ''}>${{ today: over ? 'Recap' : 'Today', groups: 'Groups', bracket: 'Knockout', schedule: 'Schedule', stats: 'Stats', rosters: 'Rosters', lines: 'Lines' }[t]}</button>`).join('')
     let html = `<div class="toggle wjc-tabs">${tabs}</div>`
-    if (this.tab === 'today') html += this.todayHtml()
+    // Once it's over, Today is the recap (Sean 2026-12-15).
+    if (this.tab === 'today') html += over ? intlRecapHtml(this.statsCtx(), this.finalHtml()) : this.todayHtml()
+    if (this.tab === 'stats') html += intlLeadersHtml(this.statsCtx())
     if (this.tab === 'groups') html += `<div class="two">${(['A', 'B'] as const).map((g) => this.groupHtml(g)).join('')}</div>`
     if (this.tab === 'bracket') html += this.bracketHtml()
     if (this.tab === 'schedule') html += this.scheduleHtml()
@@ -215,14 +219,27 @@ export class WjcPage {
       const codes = Object.keys(w.schedule.teams), show = this.linesCode()
       html += `<h2><select id="wjc-lines-pick">${codes.map((k) => `<option value="${k}"${k === show ? ' selected' : ''}>${esc(countryOf(k).name)}${k === w.user ? ' (yours)' : ''}</option>`).join('')}</select></h2><div id="wjc-lines" class="lines-page"></div>`
     }
-    if (w.status === 'done' && this.tab === 'today') html += this.finalHtml()
     this.el.innerHTML = html
+    if (over && this.tab === 'today') {
+      drawIntlPhotos(this.el, f, this.game, this.statsCtx())
+      if (!w.recapSeen) { w.recapSeen = true; void this.act.save() }
+    }
     const linesEl = this.el.querySelector<HTMLElement>('#wjc-lines')
     if (linesEl) this.linesInto(linesEl)
     this.el.querySelectorAll<HTMLButtonElement>('[data-wtab]').forEach((b) => b.addEventListener('click', () => { this.tab = b.dataset.wtab as WjcPage['tab']; this.tournament() }))
     this.el.querySelectorAll<HTMLButtonElement>('button[data-wact]').forEach((b) => b.addEventListener('click', () => void this.action(b.dataset.wact!, Number(b.dataset.id))))
     this.el.querySelector<HTMLSelectElement>('#wjc-lines-pick')?.addEventListener('change', (e) => { this.linesView = (e.target as HTMLSelectElement).value; this.tournament() })
     this.el.querySelector<HTMLSelectElement>('#wjc-roster-pick')?.addEventListener('change', (e) => { this.rosterView = (e.target as HTMLSelectElement).value; this.tournament() })
+  }
+
+  private statsCtx(): IntlStatsCtx {
+    const f = this.f(), w = f.save.wjc!
+    return {
+      name: `${w.ends} World Junior Championship`, season: w.season, teams: f.wjcTeams as unknown as IntlStatsCtx['teams'], user: w.user,
+      year: w.ends - 1, medals: (w.final ?? []).slice(0, 3), medalNames: ['Gold', 'Silver', 'Bronze'], tag: countryTag,
+      clubOf: (p) => (p.club ? f.name(p.club) : `${p.bio?.team ?? ''}${p.bio?.league ? ` (${p.bio.league})` : ''}`),
+      regulationSeconds: 3 * this.act.simSettings().periodSeconds,
+    }
   }
 
   // The user's country's lines, kept with the tournament.

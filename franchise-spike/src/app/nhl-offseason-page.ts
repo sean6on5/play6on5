@@ -30,6 +30,7 @@ export interface NhlOffseasonCtx {
   regulationSeconds: () => number
   save: () => Promise<void>
   refresh: () => void
+  realLeague?: () => Promise<void>   // the real league's changes for the season set up (real-league.ts)
 }
 
 export function renderNhlOffseason(el: HTMLElement, c: NhlOffseasonCtx) {
@@ -348,6 +349,7 @@ function devPage(el: HTMLElement, c: NhlOffseasonCtx) {
       ;(e.target as HTMLButtonElement).disabled = true
       rolloverNhl(f, c.game)
       await c.save()
+      await c.realLeague?.()
       c.refresh()
     }
     return

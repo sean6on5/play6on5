@@ -230,6 +230,7 @@ export interface Intl extends IntlEvent {
   medals?: string[]                 // gold, silver (and bronze) once it's over
   lines?: Record<string, number[][]>      // the user's own lines for his country (else built from ratings)
   goalieOrder?: Record<string, number[]>
+  recapSeen?: boolean                     // the end-of-tournament recap has been shown
 }
 // Each round's days after the groups (days after the groups' last day).
 interface Ko { round: string; after: number }
