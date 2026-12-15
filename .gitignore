@@ -2,6 +2,8 @@
 # Everything else in this folder (ROMs, the historical database, exports, pictures) stays local.
 /*
 !/.gitignore
+!/LICENSE
+!/wrangler.jsonc
 !/franchise-spike/
 !/NOSE4Web Source/
 

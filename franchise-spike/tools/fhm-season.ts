@@ -331,7 +331,8 @@ const usedKeys = new Set<string>()
 const teams = leagueTeams.map((ft) => {
   // Its place: the same franchise's today, else one near its colours.
   const named = NAMES[ft.Name]
-  let key = named?.abbr ?? toKey(ft.Abbr)
+  // Phoenix keeps PHX as its own letters (its place is still today's Utah, via placeKey below).
+  let key = named?.abbr ?? (ft.Abbr === 'PHX' ? 'PHX' : toKey(ft.Abbr))
   const franchiseNow = today.get(ft.TeamId)
   const placeKey = LEAGUE === '0' ? toKey(franchiseNow ?? ft.Abbr) : null
   const placeIdx = placeKey && placeByKey.has(placeKey) ? baseTeams.findIndex((t) => t.league.key === placeKey) : nearestPlace(ft['Primary Color'])

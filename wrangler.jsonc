@@ -1,0 +1,9 @@
+// Cloudflare Workers static site: the build (run from the repo root) makes franchise-spike/dist,
+// and `npx wrangler deploy` uploads it as the site's assets.
+{
+  "name": "play6on5",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./franchise-spike/dist"
+  }
+}
