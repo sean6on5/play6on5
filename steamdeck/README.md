@@ -5,12 +5,26 @@ It runs offline, fills the screen at its own resolution (1280x800 on a Steam Dec
 desktop), and keeps its saves in `~/.config/play6on5`, separate from the website's. No ROM is
 bundled: pick yours in the app as on the site.
 
+## Updates
+
+The AppImage updates itself. Each push to `main` that changes the app runs
+`.github/workflows/appimage.yml`, which builds the AppImage (version `1.1.<run number>`) and
+publishes it as a GitHub release, tag `v1.1.<n>`, keeping the newest five. When the app starts it
+asks for the latest release, downloads a newer one in the background, and swaps it in, in the same
+file, when the app closes: the next launch is the new version. Offline, nothing happens.
+Saves aren't in the AppImage, so an update leaves them alone. `--no-update-check` turns it off.
+
+For it to keep working: keep the file name `play6on5-x86_64.AppImage` (a name with a version
+number in it gets a new file beside it instead), and don't publish another non-draft release in
+this repository newer than the latest `v1.1.<n>` one, since the app reads "the latest release".
+To make a 1.2, change `version` in `steamdeck/package.json` to `1.2.0`.
+
 ## Build (on Linux, Node 22+)
 
 ```
 cd steamdeck
 npm install
-npm run dist        # builds franchise-spike, then out/play6on5-<version>-x86_64.AppImage
+npm run dist        # builds franchise-spike, then out/play6on5-x86_64.AppImage (not published)
 ```
 
 `npm start` runs it unpackaged from `../franchise-spike/dist` (build that first).
@@ -50,6 +64,9 @@ F11 window/full screen, Ctrl + / Ctrl - / Ctrl 0 zoom (kept), F5 reload, Ctrl+Sh
 Start it with `--windowed` to open in a window.
 
 ## Testing the build
+
+`PLAY6ON5_UPDATE_URL=http://host/folder/` points the updater at a folder holding a newer build's
+`latest-linux.yml` and AppImage, in place of GitHub.
 
 `PLAY6ON5_SELFTEST=shot.png` loads the app, checks the WASM, game files, IndexedDB and audio,
 prints `SELFTEST {...}`, saves a screenshot and quits. Adding

@@ -114,7 +114,28 @@ app.whenReady().then(async () => {
   session.defaultSession.setPermissionRequestHandler((_wc, _perm, cb) => cb(true))
   const win = createWindow()
   if (process.env.PLAY6ON5_SELFTEST) selftest(win, process.env.PLAY6ON5_SELFTEST)
+  checkForUpdate(win)
 })
+
+// Updates: on each launch the AppImage asks GitHub (sean6on5/play6on5's latest release) for a newer
+// version, downloads it in the background and swaps it in when the app closes, in the same file,
+// so a Steam shortcut keeps working. Offline, or with no newer release, nothing happens.
+// --no-update-check turns it off. Saves (~/.config/play6on5) aren't part of the AppImage.
+function checkForUpdate(win) {
+  if (!process.env.APPIMAGE || process.argv.includes('--no-update-check')) return   // only a real AppImage can replace itself
+  let autoUpdater
+  try { ({ autoUpdater } = require('electron-updater')) } catch (e) { console.warn('updater', e); return }
+  autoUpdater.autoDownload = true
+  autoUpdater.autoInstallOnAppQuit = true
+  autoUpdater.logger = { info: (m) => console.log('[update]', m), warn: (m) => console.warn('[update]', m), error: (m) => console.warn('[update]', m), debug: () => {} }
+  // Testing: a generic feed (a folder with latest-linux.yml and the AppImage) in place of GitHub.
+  if (process.env.PLAY6ON5_UPDATE_URL) autoUpdater.setFeedURL({ provider: 'generic', url: process.env.PLAY6ON5_UPDATE_URL })
+  const tell = (text) => { if (!win.isDestroyed()) win.webContents.send('update-status', text) }
+  autoUpdater.on('update-downloaded', (info) => tell(`Update ${info.version} downloaded: it's used the next time play6on5 starts.`))
+  autoUpdater.on('error', (e) => console.warn('[update] error', e?.message ?? e))
+  setTimeout(() => { autoUpdater.checkForUpdates().catch((e) => console.warn('[update] check failed', e?.message ?? e)) }, 3000)
+}
+ipcMain.on('app-version', (e) => { e.returnValue = app.getVersion() })
 
 // PLAY6ON5_SELFTEST=<png path>: load, check the pieces a game needs, save a screenshot, quit.
 function selftest(win, shot) {

@@ -1,0 +1,61 @@
+# The Linux AppImage (steamdeck/): built on each push to main that changes the app, and published as
+# a GitHub release. Installed AppImages check the latest release when they start and update themselves.
+name: AppImage
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'franchise-spike/**'
+      - 'NOSE4Web Source/**'
+      - 'steamdeck/**'
+      - '.github/workflows/appimage.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write   # create the release
+
+concurrency:
+  group: appimage
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # Each build gets a higher version than the last, which is what the updater compares:
+      # the major.minor in steamdeck/package.json, then this workflow's run number.
+      - name: Set the version
+        working-directory: steamdeck
+        run: |
+          base=$(node -p "require('./package.json').version.split('.').slice(0,2).join('.')")
+          npm version "$base.${{ github.run_number }}" --no-git-tag-version --allow-same-version
+
+      - name: Build the web app
+        working-directory: franchise-spike
+        run: |
+          npm ci
+          npm run build
+
+      - name: Build and publish the AppImage
+        working-directory: steamdeck
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          npm ci
+          npx electron-builder --linux AppImage --publish always
+
+      # Keep the newest 5 AppImage releases; older ones go (their tags too).
+      - name: Remove old releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release list --repo "${{ github.repository }}" --limit 100 --json tagName,createdAt \
+            --jq '[.[] | select(.tagName | startswith("v"))] | sort_by(.createdAt) | reverse | .[5:] | .[].tagName' |
+          while read -r tag; do gh release delete "$tag" --repo "${{ github.repository }}" --yes --cleanup-tag; done

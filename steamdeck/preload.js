@@ -291,6 +291,7 @@ window.addEventListener('DOMContentLoaded', () => {
   addEventListener('gamepadconnected', () => hint('Controller ready: D-pad to move, A to press, B to go back'))
   requestAnimationFrame(frame)
 })
+ipcRenderer.on('update-status', (_e, text) => hint(text, 8000))
 
 // PLAY6ON5_PADTEST: a pretend controller presses a list of buttons and logs what's highlighted (for testing the build).
 if (process.env.PLAY6ON5_PADTEST) {
