@@ -65,6 +65,8 @@ table.bindings tr.held { background: rgba(242, 182, 50, .12); }
 button.bind { width: 100%; text-align: left; padding: 3px 8px; font-size: 12px; min-height: 26px; }
 button.bind:hover { border-color: var(--accent); }
 button.bind.waiting { border-color: var(--accent); color: var(--accent); }
+.pad-clear { display: flex; gap: 16px; margin: 8px 0 4px; }
+.pad-clear button.link { margin-left: 0; }
 .controls-foot { display: flex; align-items: flex-start; gap: 16px; margin-top: 10px; }
 .controls-foot .note { margin: 0; flex: 1; }
 @media (max-width: 800px) { .controls-grid { grid-template-columns: 1fr; } }

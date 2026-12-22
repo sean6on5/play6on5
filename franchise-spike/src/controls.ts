@@ -49,6 +49,16 @@ function render() {
   root.querySelector('#controls-reset')!.addEventListener('click', () => { saveControls(DEFAULT_CONTROLS()); render() })
   root.querySelectorAll<HTMLButtonElement>('button.bind').forEach((b) => b.addEventListener('click', () =>
     startCapture(Number(b.dataset.player) as 0 | 1, b.dataset.action as Action, b.dataset.kind as 'key' | 'pad', b)))
+  // The gamepad column alone, back to the defaults or emptied to start over; the keyboard keeps its keys.
+  const padButtons = (kind: 'reset' | 'clear', note: string) =>
+    root.querySelectorAll<HTMLButtonElement>(`[data-pad-${kind}]`).forEach((b) => b.addEventListener('click', () => {
+      const i = Number(b.getAttribute(`data-pad-${kind}`)) as 0 | 1
+      capture?.cancel()
+      saveControls(withPadBindings(controls, i, kind)); render()
+      message.textContent = `Player ${i + 1}: ${note}`
+    }))
+  padButtons('reset', 'gamepad bindings are back to the defaults.')
+  padButtons('clear', 'gamepad bindings are cleared. Click each one to set it.')
   const dz = root.querySelector<HTMLInputElement>('#controls-deadzone')!
   dz.addEventListener('input', () => { root.querySelector('#controls-deadzone-text')!.textContent = `${dz.value}%` })
   dz.addEventListener('change', () => { saveControls({ ...clone(controls), deadzone: Number(dz.value) / 100 }); render() })
@@ -61,6 +71,20 @@ function render() {
     if (s.value && c.players[1 - i].padId === s.value) c.players[1 - i].padId = null
     saveControls(c); render()
   }))
+}
+
+export function withPadBindings(from: Controls, player: 0 | 1, kind: 'reset' | 'clear'): Controls {
+  const c = clone(from)
+  c.players[player].pad = DEFAULT_CONTROLS().players[player].pad
+  if (kind === 'clear') for (const a of ACTIONS) c.players[player].pad[a] = []
+  return c
+}
+
+// What a gamepad is sending right now, as the browser gives it: for telling a controller fault from ours.
+export function padSends(gp: Gamepad): string {
+  const buttons = gp.buttons.flatMap((b, n) => (b.pressed ? [n] : []))
+  const axes = gp.axes.flatMap((v, n) => (Math.abs(v) > 0.1 ? [`${n}: ${v.toFixed(2)}`] : []))
+  return `Sending buttons ${buttons.join(', ') || 'none'}; axes ${axes.join(', ') || 'none'} (${gp.mapping || 'no standard'} layout)`
 }
 
 function playerHtml(i: 0 | 1, pads: Gamepad[], using: Gamepad | null): string {
@@ -81,6 +105,9 @@ function playerHtml(i: 0 | 1, pads: Gamepad[], using: Gamepad | null): string {
             <td><button class="bind" data-player="${i}" data-action="${a}" data-kind="pad">${p.pad[a].map(describePadInput).join(', ') || '-'}</button></td>
           </tr>`).join('')}
       </table>
+      <p class="pad-clear"><button class="link" data-pad-reset="${i}">Reset gamepad to defaults</button>
+        <button class="link" data-pad-clear="${i}">Clear gamepad bindings</button></p>
+      <p class="note" data-pad-sends="${i}"></p>
     </div>`
 }
 
@@ -214,6 +241,8 @@ function liveLoop() {
     for (const i of [0, 1] as const) {
       const held = actionsHeld(i, pads[i])
       for (const a of ACTIONS) root.querySelector(`[data-row="${i}-${a}"]`)?.classList.toggle('held', held.has(a))
+      const sends = root.querySelector(`[data-pad-sends="${i}"]`), sent = pads[i] ? padSends(pads[i]!) : ''
+      if (sends && sends.textContent !== sent) sends.textContent = sent
       const ring = root.querySelector<HTMLElement>(`[data-stick="${i}"]`), gp = pads[i]
       if (ring) {
         const x = gp?.axes[0] ?? 0, y = gp?.axes[1] ?? 0, out = Math.max(Math.abs(x), Math.abs(y)) > deadzone()
