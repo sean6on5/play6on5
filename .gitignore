@@ -6,6 +6,8 @@
 !/wrangler.jsonc
 !/franchise-spike/
 !/NOSE4Web Source/
+!/steamdeck/
+!/.github/
 
 # ROM images are copyrighted and must never be committed
 *.bin
