@@ -122,7 +122,11 @@ export interface FranchiseSave {
   // A save begun from a prepared NHL season follows the real league between seasons (Sean
   // 2026-12-15, real-league.ts): new teams, moves and renames, alignment, the schedule and rules.
   real?: import('./real-league').RealLeague
+  // Tournaments mode (Sean 2026-12-21, tournament-mode.ts): a save that is one tournament and nothing
+  // else, kept apart from the franchise's (TOURNAMENT_KEY). The season it's played in has no club games.
+  tournament?: TournamentSave
 }
+export interface TournamentSave { id: string; name: string; preset: string; kind: 'intl' | 'wjc'; event?: IntlEvent }
 // Every YYYY-M-D string in a value, as YYYY-MM-DD.
 export function padDates<T>(x: T): T {
   if (typeof x === 'string') return (/^\d{4}-\d{1,2}-\d{1,2}$/.test(x) ? x.replace(/^(\d{4})-(\d{1,2})-(\d{1,2})$/, (_, y, m, d) => `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`) : x) as T
@@ -150,6 +154,9 @@ export const loadSave = () => loadValue<FranchiseSave>(SAVE_KEY)
 export const deleteSave = () => deleteValue(SAVE_KEY)
 export const loadSetup = () => loadValue<FranchiseSave>(SETUP_KEY)
 export const deleteSetup = () => deleteValue(SETUP_KEY)
+const TOURNAMENT_KEY = 'tournament-save'
+export const loadTournament = () => loadValue<FranchiseSave>(TOURNAMENT_KEY)
+export const deleteTournament = () => deleteValue(TOURNAMENT_KEY)
 
 // A prospect who can be called up now: in the AHL, or an extra on the NHL roster.
 export const canCallUp = (bio: unknown) => ['AHL', 'NHL'].includes((bio as { league?: string } | undefined)?.league ?? '')
@@ -535,7 +542,9 @@ export class Franchise {
   get scoreLogos(): boolean { return !!this.save.scoreLogos }
   setScoreLogos(on: boolean) { this.save.scoreLogos = on; this.layEdits() }
 
-  persist(): Promise<void> { return saveValue(this.save.setup && !this.save.nextSeason ? SETUP_KEY : SAVE_KEY, this.save) }
+  persist(): Promise<void> { return saveValue(this.save.tournament ? TOURNAMENT_KEY : this.save.setup && !this.save.nextSeason ? SETUP_KEY : SAVE_KEY, this.save) }
+  // Tournaments mode: the tournament alone (no club season).
+  get tournament(): TournamentSave | undefined { return this.save.tournament }
   // A set-up of its own (a new save), not the one between seasons.
   get newSaveSetup() { return !!this.save.setup && !this.save.nextSeason }
 
@@ -868,6 +877,9 @@ export class Franchise {
   intlEvents(): Intl[] { return this.save.intl?.season === this.structure.season ? this.save.intl.events : [] }
   // The tournament planned in a slot and not yet set up.
   intlWaiting(slot: Slot): IntlEvent | null {
+    // Tournaments mode: its own tournament, whatever the season's plan.
+    const tm = this.save.tournament
+    if (tm) return tm.kind === 'intl' && tm.event?.slot === slot && !this.intlEvent(slot) ? tm.event : null
     if (!this.intlOn || this.settingUp || this.intlEvent(slot)) return null
     return plannedEvent(this.structure.season, slot, this.intlChoice(slot))
   }

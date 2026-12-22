@@ -1,0 +1,192 @@
+{
+ "file": "NHL94 Franchise import setups",
+ "format": 1,
+ "setups": [
+  {
+   "name": "Ivies Go ECAC",
+   "schools": {
+    "Columbia": "ECAC",
+    "Penn": "ECAC"
+   },
+   "conferences": {
+    "ECAC": {
+     "playoffs": "ECAC",
+     "allTeams": true
+    }
+   }
+  },
+  {
+   "name": "Save the WCHA",
+   "schools": {
+    "Michigan": "Central Collegiate Hockey Association",
+    "Michigan State": "Central Collegiate Hockey Association",
+    "Minnesota": "WCHA",
+    "Notre Dame": "Central Collegiate Hockey Association",
+    "Ohio State": "Central Collegiate Hockey Association",
+    "Penn State": "Central Collegiate Hockey Association",
+    "Wisconsin": "WCHA",
+    "Augustana": "Central Collegiate Hockey Association",
+    "Bemidji State": "WCHA",
+    "Bowling Green": "Central Collegiate Hockey Association",
+    "Ferris State": "Central Collegiate Hockey Association",
+    "Lake Superior State": "Central Collegiate Hockey Association",
+    "Michigan Tech": "Central Collegiate Hockey Association",
+    "Minnesota State": "WCHA",
+    "Northern Michigan": "Central Collegiate Hockey Association",
+    "Alaska": "Central Collegiate Hockey Association",
+    "Alaska Anchorage": "WCHA",
+    "Arizona State": "WCHA",
+    "Colorado College": "WCHA",
+    "Denver": "WCHA",
+    "Miami (Ohio)": "Central Collegiate Hockey Association",
+    "Minnesota Duluth": "WCHA",
+    "North Dakota": "WCHA",
+    "Omaha": "WCHA",
+    "St. Cloud State": "WCHA",
+    "St. Thomas": "WCHA",
+    "Western Michigan": "WCHA"
+   },
+   "conferences": {
+    "WCHA": {
+     "prestige": "A",
+     "playoffs": "NCHC"
+    },
+    "Central Collegiate Hockey Association": {
+     "prestige": "A",
+     "playoffs": "NCHC"
+    }
+   }
+  },
+  {
+   "name": "Sean Special",
+   "schools": {
+    "Michigan": "Central Collegiate Hockey Association",
+    "Michigan State": "Central Collegiate Hockey Association",
+    "Minnesota": "WCHA",
+    "Notre Dame": "Central Collegiate Hockey Association",
+    "Ohio State": "Central Collegiate Hockey Association",
+    "Penn State": "Central Collegiate Hockey Association",
+    "Wisconsin": "WCHA",
+    "Augustana": "Central Collegiate Hockey Association",
+    "Bemidji State": "WCHA",
+    "Bowling Green": "Central Collegiate Hockey Association",
+    "Ferris State": "Central Collegiate Hockey Association",
+    "Lake Superior State": "Central Collegiate Hockey Association",
+    "Michigan Tech": "Central Collegiate Hockey Association",
+    "Minnesota State": "WCHA",
+    "Northern Michigan": "Central Collegiate Hockey Association",
+    "Alaska": "Central Collegiate Hockey Association",
+    "Alaska Anchorage": "WCHA",
+    "Arizona State": "WCHA",
+    "Colorado College": "WCHA",
+    "Denver": "WCHA",
+    "Miami (Ohio)": "Central Collegiate Hockey Association",
+    "Minnesota Duluth": "WCHA",
+    "North Dakota": "WCHA",
+    "Omaha": "WCHA",
+    "St. Cloud State": "WCHA",
+    "St. Thomas": "WCHA",
+    "Western Michigan": "WCHA",
+    "Columbia": "ECAC",
+    "Penn": "ECAC"
+   },
+   "conferences": {
+    "WCHA": {
+     "prestige": "A",
+     "playoffs": "NCHC"
+    },
+    "Central Collegiate Hockey Association": {
+     "prestige": "A",
+     "playoffs": "NCHC"
+    },
+    "ECAC": {
+     "playoffs": "ECAC",
+     "allTeams": true
+    }
+   }
+  },
+  {
+   "name": "Southeast + Southwest",
+   "schools": {
+    "Georgia": "Southeast Hockey Conference",
+    "Georgia Tech": "Southeast Hockey Conference",
+    "Alabama": "Southeast Hockey Conference",
+    "North Carolina": "Southeast Hockey Conference",
+    "North Carolina State": "Southeast Hockey Conference",
+    "South Florida": "Southeast Hockey Conference",
+    "Miami (FL)": "Southeast Hockey Conference",
+    "South Carolina": "Southeast Hockey Conference",
+    "Tennessee": "Southeast Hockey Conference",
+    "Louisiana State": "Southeast Hockey Conference",
+    "Alabama - Huntsville": "Southeast Hockey Conference",
+    "Tulane": "Southeast Hockey Conference",
+    "Texas": "Southwestern Hockey League",
+    "Texas A&M": "Southwestern Hockey League",
+    "TCU": "Southwestern Hockey League",
+    "SMU": "Southwestern Hockey League",
+    "Oklahoma": "Southwestern Hockey League",
+    "Oklahoma State": "Southwestern Hockey League",
+    "Kansas": "Southwestern Hockey League",
+    "Kansas State": "Southwestern Hockey League",
+    "Nebraska": "Southwestern Hockey League",
+    "Colorado": "Southwestern Hockey League"
+   },
+   "conferences": {
+    "Southeast Hockey Conference": {
+     "prestige": "C",
+     "playoffs": "ECAC"
+    },
+    "Southwestern Hockey League": {
+     "prestige": "C",
+     "playoffs": "ECAC"
+    }
+   }
+  },
+  {
+   "name": "Bigger 10",
+   "schools": {
+    "Illinois": "Big 10",
+    "Indiana": "Big 10",
+    "Iowa": "Big 10",
+    "Maryland": "Big 10",
+    "Nebraska": "Big 10",
+    "Northwestern": "Big 10",
+    "Oregon": "Big 10",
+    "Purdue": "Big 10",
+    "Rutgers": "Big 10",
+    "UCLA": "Big 10",
+    "USC": "Big 10",
+    "Washington": "Big 10"
+   },
+   "conferences": {
+    "Big 10": {
+     "prestige": "B",
+     "playoffs": "Hockey East"
+    }
+   }
+  },
+  {
+   "name": "PAC Hockey",
+   "schools": {
+    "Hawaii": "PAC Hockey",
+    "USC": "PAC Hockey",
+    "UCLA": "PAC Hockey",
+    "Oregon": "PAC Hockey",
+    "Washington": "PAC Hockey",
+    "Oregon State": "PAC Hockey",
+    "Washington State": "PAC Hockey",
+    "Stanford": "PAC Hockey",
+    "California": "PAC Hockey",
+    "UNLV": "PAC Hockey",
+    "Arizona State": "PAC Hockey",
+    "San Diego State": "PAC Hockey"
+   },
+   "conferences": {
+    "PAC Hockey": {
+     "prestige": "B",
+     "playoffs": "Hockey East"
+    }
+   }
+  }
+ ]
+}

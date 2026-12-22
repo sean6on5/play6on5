@@ -13,8 +13,12 @@ import {
   type Role, type Counts, type NewLeagueTeam,
 } from '../franchise/expansion'
 import { ROSTER_MOST, GOALIES_MOST, SKATER_GROUP_MOST, type TeamEdit } from '../franchise/team-edits'
-import { defaultSnesLook } from './team-editor'
+import { defaultSnesLook, paint } from './team-editor'
+import { SNES_COLORS } from '../../../NOSE4Web Source/src/core/color'
+import { tell } from './ask'
 import { HOME_SLOT } from '../matchup-rom'
+import { applySetup, loadSetups, planSetup, type SetupPlan } from './league-setups'
+import { collegeProblems, fitConference } from '../franchise/college'
 import { readLooksFile, withLook, type TeamLook } from './team-looks'
 import { SCHOOL_GRADE_KEYS, SCHOOL_GRADE_LABELS, gradeText, type SchoolGradeKey, type SchoolGrades } from '../franchise/grades'
 import { overallStep } from './team-spider'
@@ -45,6 +49,27 @@ let expansionLook: Promise<TeamLook | null> | null = null
 const loadExpansionLook = () => (expansionLook ??= fetch(EXPANSION_LOOK_URL).then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status)))))
   .then((t) => readLooksFile(t).looks[0] ?? null).catch(() => { expansionLook = null; return null }))
 
+// NHL expansion presets (Sean 2026-12-21): looks of teams that moved or folded, each in one era,
+// white home jerseys flipped to dark (tools/expansion-presets.mjs). Picking one fills in the team's
+// names; adding the team puts the look on it as the Expansion Team look is.
+const PRESET_PREFIX = 'preset:'
+// A college league has its own (Sean 2026-12-21, tools/ncaa-expansion-presets.ts): schools without a
+// team, which fill in the grades, conference, state and roster grades too.
+const PRESETS_URL = { nhl: './looks/NHL_Expansion_Presets.nhl94look.json', ncaa: './looks/NCAA_Expansion_Presets.nhl94look.json' }
+let presetKind: 'nhl' | 'ncaa' = 'nhl'
+let presetLooks: Promise<TeamLook[]> | null = null
+let presetsLoaded: TeamLook[] = []
+const loadPresets = () => {
+  if (presetLooks) return presetLooks
+  const kind = presetKind
+  const loading: Promise<TeamLook[]> = fetch(PRESETS_URL[kind]).then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status)))))
+    .then((t) => { const l = readLooksFile(t).looks; if (kind === presetKind) presetsLoaded = l; return l }).catch(() => { if (presetLooks === loading) presetLooks = null; return [] as TeamLook[] })
+  return (presetLooks = loading)
+}
+const presetOf = (value: string) => (value.startsWith(PRESET_PREFIX) ? presetsLoaded[Number(value.slice(PRESET_PREFIX.length))] : undefined)
+// The preset's names last filled in, so picking another preset replaces them but typed ones stay.
+let presetFilled: { location: string; name: string; key: string; arena: string } | null = null
+
 // A new school's grades (Create-A-School, Sean 2026-12-10): C to start with.
 const GRADE_VALUES = Array.from({ length: 7 }, (_, i) => [8 + 14 * i - 5, 8 + 14 * i, 8 + 14 * i + 5]).flat()
 const newGrades = () => Object.fromEntries(SCHOOL_GRADE_KEYS.map((k) => [k, 50])) as Record<SchoolGradeKey, number>
@@ -62,9 +87,13 @@ export function renderTeamsPage(el: HTMLElement, h: TeamsPageHost) {
   const fileTeams = f.refs.filter((r) => !f.isNewTeam(r.key)).sort((a, b) => a.name.localeCompare(b.name))
   const divisions = f.structure.conferences.flatMap((c) => c.divisions.map((d) => ({ conference: c.name, division: d })))
   if (!divisions.some((d) => d.division === form.division)) form.division = divisions[0]?.division ?? ''
-  if (form.look !== DEFAULT_LOOK && !fileTeams.some((r) => r.key === form.look)) form.look = DEFAULT_LOOK
   const college = f.isCollege
+  // The league's own presets: another kind of league opened since has the other list.
+  if (presetKind !== (college ? 'ncaa' : 'nhl')) { presetKind = college ? 'ncaa' : 'nhl'; presetLooks = null; presetsLoaded = []; presetFilled = null }
+  if (form.look !== DEFAULT_LOOK && !fileTeams.some((r) => r.key === form.look) && !presetOf(form.look)) form.look = DEFAULT_LOOK
   void loadExpansionLook()
+  // The presets list comes when loaded (the page is drawn again then).
+  if (!presetLooks) void loadPresets().then((l) => { if (l.length) h.changed() })
   // A school's roster is built (made-up players to start with), not drafted, unless asked.
   if (college && !collegeRosterChosen) { form.roster = 'built'; collegeRosterChosen = true }
   const d = f.draft
@@ -73,11 +102,20 @@ export function renderTeamsPage(el: HTMLElement, h: TeamsPageHost) {
   if (!canDraft && form.roster === 'draft') form.roster = 'built'
   const teamOpts = (sel: string, first = '') => `${first}${fileTeams.map((r) => `<option value="${r.key}"${r.key === sel ? ' selected' : ''}>${esc(r.name)}</option>`).join('')}`
 
-  const lookNote = `A new ${college ? 'school' : 'team'} starts with the Expansion Team look (colours, logo, centre ice, score logo and banner), or another team's uniform and colours with a default logo in them. Change it in the Team editor.`
+  const lookNote = `A new ${college ? 'school' : 'team'} starts with the Expansion Team look (colours, logo, centre ice, score logo and banner)${college ? '' : ', the look of an NHL team of the past (its names filled in for you)'}, or another team's uniform and colours with a default logo in them. Change it in the Team editor.`
+  // A college league's presets are picked in the Import a pre-built school menu: here, only the one picked.
+  const presetOpts = college
+    ? (presetOf(form.look) ? `<optgroup label="Pre-built school"><option value="${form.look}" selected>${esc(presetOf(form.look)!.name)}</option></optgroup>` : '')
+    : !presetsLoaded.length ? '' : `<optgroup label="NHL teams of the past">${presetsLoaded.map((l, i) => `<option value="${PRESET_PREFIX}${i}"${form.look === PRESET_PREFIX + i ? ' selected' : ''}>${esc(l.name)}</option>`).join('')}</optgroup>`
+  const lookOpts = `<option value="${DEFAULT_LOOK}"${form.look === DEFAULT_LOOK ? ' selected' : ''}>Expansion Team (default)</option>${presetOpts}${presetOpts ? `<optgroup label="A team's uniform">${teamOpts(form.look)}</optgroup>` : teamOpts(form.look)}`
   const gradeSelect = (k: SchoolGradeKey) => `<label>${SCHOOL_GRADE_LABELS[k]} <select data-new-grade="${k}">${GRADE_VALUES.map((v) => `<option value="${v}"${gradeText(v) === gradeText(form.grades[k]) ? ' selected' : ''}>${gradeText(v)}</option>`).join('')}</select></label>`
 
   el.innerHTML = `<div class="box">
     <h2>${college ? 'Create a school' : 'Add a team'}</h2>
+    ${college ? `<div class="nt-import"><button class="primary" id="nt-import">Import a pre-built school...</button>
+      <span class="note">${presetOf(form.look) ? `<b>${esc(presetOf(form.look)!.name)}</b> is filled in below. Change anything you like, then click Add team.` : 'Its names, look, conference, grades and roster grades are filled in for you. Or make your own below.'}</span>
+      <button class="primary" id="nt-setup">Import a conference setup...</button>
+      <span class="note">Adds and moves many schools at once.</span></div>` : ''}
     <p class="note">${lookNote} Its roster is ${college ? 'built from made-up players or copies of other teams\' players, or drafted in a portal draft' : 'drafted in an expansion draft (one or two new teams), or built from copies of other teams\' players or made-up players'}.</p>
     ${problem ? `<p class="error">${esc(problem)}</p>` : ''}
     <div class="grid teams-form">
@@ -87,7 +125,7 @@ export function renderTeamsPage(el: HTMLElement, h: TeamsPageHost) {
       <label>Arena <input id="nt-arena" value="${esc(form.arena)}" placeholder="Videotron Centre"></label>
       <label>${college ? 'Conference' : 'Division'} <select id="nt-division">${divisions.map((x) => `<option value="${esc(x.division)}"${x.division === form.division ? ' selected' : ''}>${college || x.conference === x.division ? esc(x.division) : `${esc(x.conference)} - ${esc(x.division)}`}</option>`).join('')}</select></label>
       <label>Home state or province <select id="nt-state"><option value="">-</option>${Object.entries(STATE_NAMES).map(([k, v]) => `<option value="${k}"${k === form.state ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select></label>
-      <label>Look <select id="nt-look"><option value="${DEFAULT_LOOK}"${form.look === DEFAULT_LOOK ? ' selected' : ''}>Expansion Team (default)</option>${teamOpts(form.look)}</select></label>
+      <label>Look <select id="nt-look">${lookOpts}</select></label>
     </div>
     ${college ? `<h3>School grades</h3>
     <div class="grid te-school nt-grades">${SCHOOL_GRADE_KEYS.map(gradeSelect).join('')}</div>
@@ -134,6 +172,24 @@ export function renderTeamsPage(el: HTMLElement, h: TeamsPageHost) {
     if (!k.dataset.typed) k.value = val('#nt-location').replace(/[^A-Za-z]/g, '').slice(0, 3).toUpperCase()
   })
   el.querySelector('#nt-key')!.addEventListener('input', (e) => { (e.target as HTMLElement).dataset.typed = '1' })
+  const fill = (look: TeamLook | undefined, all: boolean) => { if (fillForm(f, look, all)) h.changed() }
+  el.querySelector('#nt-look')!.addEventListener('change', () => fill(presetOf(form.look), false))
+  el.querySelector('#nt-import')?.addEventListener('click', async () => {
+    keep()
+    const at = await pickSchool(f)
+    if (at === null) return
+    problem = ''
+    form.look = PRESET_PREFIX + at
+    fill(presetsLoaded[at], true)
+  })
+  el.querySelector('#nt-setup')?.addEventListener('click', async () => {
+    keep()
+    const plan = await pickSetup(f)
+    if (!plan) return
+    problem = ''
+    await importSetup(h, plan)
+    h.changed()
+  })
   el.querySelectorAll<HTMLInputElement>('[name="nt-roster"]').forEach((r) => r.addEventListener('change', () => { keep(); form.roster = r.value as 'draft' | 'built'; h.changed() }))
   el.querySelector('#nt-whole')!.addEventListener('change', () => {
     keep()
@@ -143,8 +199,10 @@ export function renderTeamsPage(el: HTMLElement, h: TeamsPageHost) {
   el.querySelector('#nt-add')!.addEventListener('click', async () => {
     keep()
     problem = ''
-    try { await addTeam(h); form.location = form.name = form.key = form.arena = ''; form.whole = ''; form.grades = newGrades() } catch (e) { problem = (e as Error).message }
+    const added = f.isCollege ? presetOf(form.look) : undefined
+    try { await addTeam(h); clearForm() } catch (e) { problem = (e as Error).message }
     h.changed()
+    if (added && !problem) await suggestRivals(h, added)
   })
   el.querySelectorAll<HTMLButtonElement>('[data-edit]').forEach((b) => b.addEventListener('click', () => h.editTeam(b.dataset.edit!)))
   el.querySelectorAll<HTMLButtonElement>('[data-remove]').forEach((b) => b.addEventListener('click', () => {
@@ -155,9 +213,177 @@ export function renderTeamsPage(el: HTMLElement, h: TeamsPageHost) {
   void game
 }
 
+// Fills the form in from a preset. Its names go in the fields left blank or still the last preset's
+// (all of them for a school imported from the menu); a school's conference, state and grades too.
+function fillForm(f: Franchise, look: TeamLook | undefined, all: boolean): boolean {
+  if (!look?.names || look.names.length !== 4) return false
+  const was = presetFilled ?? { location: '', name: '', key: '', arena: '' }
+  const free = (k: string) => !f.byKey.has(k)
+  const key = look.presetKeys?.find(free) ?? (free(look.names[1]) ? look.names[1] : '')
+  const next = { location: look.names[0], name: look.names[2], key, arena: look.names[3] }
+  for (const k of ['location', 'name', 'key', 'arena'] as const) if (all || !form[k] || form[k] === was[k]) form[k] = next[k]
+  presetFilled = next
+  const s = look.school
+  if (s && f.isCollege) {
+    form.state = s.state; form.grades = { ...s.grades }
+    // Its conference may be gone (a conference setup): then an independent.
+    const place = [s.conference, 'Independents'].find((x) => f.structure.conferences.some((c) => c.divisions.includes(x)))
+    if (place) form.division = place
+    for (const g of ['F', 'D', 'G'] as const) { form[g] = 'madeup'; form.level[g] = String(s.roster[g]) }
+    form.whole = ''
+  }
+  return true
+}
+
+function clearForm() {
+  form.location = form.name = form.key = form.arena = ''; form.whole = ''; form.grades = newGrades(); presetFilled = null
+  if (presetOf(form.look)) form.look = DEFAULT_LOOK
+}
+
+const placeName = (l: TeamLook) => (l.names?.[0] ?? '').toLowerCase()
+const placesInLeague = (f: Franchise) => new Set(f.refs.map((r) => (f.team(r.key).names[0] ?? '').toLowerCase()))
+
+// A pre-built school was added: its primary and secondary rivals are suggested (Sean 2026-12-21), if
+// they're pre-built for the same conference and aren't in the league. The ones picked are added as
+// they come, with the roster choice (built or drafted) of the school before, and then their own
+// rivals are suggested. A school turned down isn't suggested again in the same go.
+async function suggestRivals(h: TeamsPageHost, first: TeamLook) {
+  const f = h.f, asked = new Set<TeamLook>()
+  let from = [first]
+  while (from.length) {
+    const here = placesInLeague(f)
+    const rivals = [...new Set(from.flatMap((l) => (l.school?.rivals ?? []).flatMap((name) =>
+      presetsLoaded.filter((p) => p.names?.[0] === name && p.school?.conference === l.school!.conference))))]
+      .filter((p) => !asked.has(p) && !here.has(placeName(p)))
+    if (!rivals.length) return
+    rivals.forEach((p) => asked.add(p))
+    const picked = await pickRivals(from, rivals)
+    if (!picked.length) return
+    for (const look of picked) {
+      form.look = PRESET_PREFIX + presetsLoaded.indexOf(look)
+      fillForm(f, look, true)
+      try { await addTeam(h); clearForm() } catch (e) { problem = `${look.name}: ${(e as Error).message}`; h.changed(); return }   // left in the form to put right
+    }
+    h.changed()
+    from = picked
+  }
+}
+
+function pickRivals(from: TeamLook[], rivals: TeamLook[]): Promise<TeamLook[]> {
+  const one = rivals.length === 1, whose = from.map((l) => l.names![0]).join(' and ')
+  const dlg = document.createElement('dialog'); dlg.className = 'school-dialog rivals'
+  dlg.innerHTML = `<h3>Add ${one ? 'a rival' : 'rivals'} of ${esc(whose)} too?</h3>
+    <div class="sd-grid">${rivals.map((l, i) => `<label class="sd-school"><input type="checkbox" data-rival="${i}" checked><canvas class="px"></canvas>
+      <span><b>${esc(l.names![0])}</b><span>${esc(l.names![2])}</span><span class="note">${esc(l.school!.conference)}</span></span></label>`).join('')}</div>
+    <p><button class="primary" data-yes>Add ${one ? 'it' : 'them'}</button> <button data-no>No thanks</button></p>`
+  const boxes = [...dlg.querySelectorAll<HTMLInputElement>('[data-rival]')], yes = dlg.querySelector<HTMLButtonElement>('[data-yes]')!
+  boxes.forEach((b, i) => {
+    const logo = rivals[i].logo
+    if (logo) paint(b.parentElement!.querySelector('canvas')!, logo.picture, logo.palette, 1, true, SNES_COLORS)
+    b.addEventListener('change', () => { const n = boxes.filter((x) => x.checked).length; yes.disabled = !n; yes.textContent = n > 1 ? 'Add them' : 'Add it' })
+  })
+  document.body.appendChild(dlg)
+  return new Promise((resolve) => {
+    let picked: TeamLook[] = []
+    dlg.addEventListener('close', () => { dlg.remove(); resolve(picked) })
+    dlg.querySelector('[data-no]')!.addEventListener('click', () => dlg.close())
+    yes.addEventListener('click', () => { picked = rivals.filter((_, i) => boxes[i].checked); dlg.close() })
+    dlg.showModal(); yes.focus()
+  })
+}
+
+// The menu of pre-built schools (Sean 2026-12-21): each with its logo, with a search box. Those already in the league can't be picked. Resolves with the school's place in the presets, or null.
+async function pickSchool(f: Franchise): Promise<number | null> {
+  const schools = await loadPresets()
+  if (!schools.length) { await tell("The pre-built schools couldn't be loaded. Refresh the page and try again."); return null }
+  const inLeague = placesInLeague(f), place = placeName
+  const dlg = document.createElement('dialog'); dlg.className = 'school-dialog'
+  dlg.innerHTML = `<h3>Import a pre-built school</h3>
+    <div class="sd-find"><input type="search" data-find placeholder="Search by school, nickname or state" aria-label="Search the schools"><button data-cancel>Cancel</button></div>
+    <div class="sd-grid">${schools.map((l, i) => ({ l, i })).sort((a, b) => place(a.l).localeCompare(place(b.l))).map(({ l, i }) => { const here = inLeague.has(place(l)); return `<button class="sd-school" data-school="${i}"${here ? ' disabled title="Already in the league"' : ''}>
+      <canvas class="px"></canvas><span><b>${esc(l.names?.[0] ?? l.name)}</b><span>${esc(l.names?.[2] ?? '')}</span>${here ? '<span class="note">In the league</span>' : ''}</span></button>` }).join('')}</div>
+    <p class="note" data-none hidden>No school matches.</p>`
+  dlg.querySelectorAll<HTMLElement>('[data-school]').forEach((b) => { const logo = schools[Number(b.dataset.school)].logo; if (logo) paint(b.querySelector('canvas')!, logo.picture, logo.palette, 1, true, SNES_COLORS) })
+  const find = dlg.querySelector<HTMLInputElement>('[data-find]')!
+  const filter = () => {
+    const words = find.value.trim().toLowerCase().split(/\s+/).filter(Boolean)
+    let shown = 0
+    dlg.querySelectorAll<HTMLElement>('[data-school]').forEach((b) => {
+      const l = schools[Number(b.dataset.school)], text = `${l.name} ${(l.presetKeys ?? []).join(' ')} ${STATE_NAMES[l.school?.state ?? ''] ?? ''}`.toLowerCase()
+      const show = words.every((w) => text.includes(w))
+      b.hidden = !show; if (show) shown++
+    })
+    dlg.querySelector<HTMLElement>('[data-none]')!.hidden = shown > 0
+  }
+  find.addEventListener('input', filter)
+  document.body.appendChild(dlg)
+  return new Promise((resolve) => {
+    let picked: number | null = null
+    dlg.addEventListener('close', () => { dlg.remove(); resolve(picked) })
+    dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close() })
+    dlg.querySelector('[data-cancel]')!.addEventListener('click', () => dlg.close())
+    dlg.querySelectorAll<HTMLElement>('[data-school]').forEach((b) => b.addEventListener('click', () => { picked = Number(b.dataset.school); dlg.close() }))
+    dlg.showModal()
+  })
+}
+
+// The menu of conference setups (Sean 2026-12-21, league-setups.ts), each with what it would change
+// in the league as it is now.
+async function pickSetup(f: Franchise): Promise<SetupPlan | null> {
+  const [setups, schools] = await Promise.all([loadSetups(), loadPresets()])
+  if (!setups.length || !schools.length) { await tell("The conference setups couldn't be loaded. Refresh the page and try again."); return null }
+  const plans = setups.map((s) => planSetup(f, s, schools.map((l) => l.names?.[0] ?? '')))
+  const count = (n: number) => `${n} school${n === 1 ? '' : 's'}`
+  const body = (p: SetupPlan) => {
+    const lines = [
+      p.add.length ? `Adds ${count(p.add.length)}` : '', p.move.length ? `Moves ${count(p.move.length)}` : '',
+      p.created.length ? `New: ${p.created.join(', ')}` : '', p.emptied.length ? `Removed (no schools left): ${p.emptied.join(', ')}` : '',
+      ...Object.entries(p.setup.conferences).map(([c, x]) => `${c}: ${[x.prestige ? `prestige ${x.prestige}` : '', x.playoffs ? `${x.playoffs === c ? 'its own' : x.playoffs} playoff format${x.allTeams ? ' with every team in it' : ''}` : ''].filter(Boolean).join(', ')}`),
+      p.missing.length ? `Not found, left out: ${p.missing.join(', ')}` : '',
+    ].filter(Boolean)
+    const to = [...new Set([...p.add, ...p.move].map((x) => x.to))].sort()
+    return `${lines.map((l) => `<p>${esc(l)}</p>`).join('')}<details><summary>Show the schools</summary>${to.map((c) =>
+      `<p><b>${esc(c)}</b><br>${[...p.add.filter((x) => x.to === c).map((x) => `${x.school} (new)`), ...p.move.filter((x) => x.to === c).map((x) => x.school)].sort().map(esc).join(', ')}</p>`).join('')}</details>`
+  }
+  const dlg = document.createElement('dialog'); dlg.className = 'school-dialog setups'
+  dlg.innerHTML = `<h3>Import a conference setup</h3>
+    <p class="note">Added schools come with their own look, grades and a made-up roster. Schools a setup doesn't list stay where they are.</p>
+    ${plans.map((p, i) => { const any = p.add.length + p.move.length > 0
+      return `<div class="setup-card"><div><b>${esc(p.setup.name)}</b>${any ? body(p) : '<p class="note">The league already has this setup.</p>'}</div><button data-setup="${i}"${any ? '' : ' disabled'}>Import</button></div>` }).join('')}
+    <p><button data-cancel>Cancel</button></p>`
+  document.body.appendChild(dlg)
+  return new Promise((resolve) => {
+    let picked: SetupPlan | null = null
+    dlg.addEventListener('close', () => { dlg.remove(); resolve(picked) })
+    dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close() })
+    dlg.querySelector('[data-cancel]')!.addEventListener('click', () => dlg.close())
+    dlg.querySelectorAll<HTMLElement>('[data-setup]').forEach((b) => b.addEventListener('click', () => { picked = plans[Number(b.dataset.setup)]; dlg.close() }))
+    dlg.showModal()
+  })
+}
+
+// The setup's schools go through the form, as if added by hand; what was typed in it is put back.
+async function importSetup(h: TeamsPageHost, plan: SetupPlan) {
+  const f = h.f, typed = structuredClone(form), filled = presetFilled
+  try {
+    await applySetup(f, plan, async (school, division) => {
+      const at = presetsLoaded.findIndex((l) => l.names?.[0] === school)
+      form.look = PRESET_PREFIX + at; form.roster = 'built'
+      fillForm(f, presetsLoaded[at], true)
+      form.division = division
+      try { await addTeam(h) } catch (e) { throw new Error(`${school}: ${(e as Error).message}`) }
+    })
+  } catch (e) { problem = `${plan.setup.name} wasn't imported. ${(e as Error).message}` }
+  Object.assign(form, typed); presetFilled = filled
+}
+
 // With more teams, the schedule's limits (games against each kind of opponent) may no longer fit.
 function scheduleNote(f: Franchise): string {
   if (f.save.useScheduleFile) return '<p class="note">The season uses the loaded schedule file, which has no games for added teams: make a schedule instead (Schedule page).</p>'
+  if (f.collegeRules) {
+    const wrong = collegeProblems(f.collegeRules, f.refs, f.structure.schedule)
+    return wrong.length ? `<p class="error">${esc(wrong[0])} Change it on the Schedule page.</p>` : ''
+  }
   const s = f.structure.schedule
   const problems = rangeProblems(f.refs, { ...s, range: s.range ?? scheduleRange(s, f.refs) })
   return problems.length ? `<p class="error">With ${f.refs.length} teams, the schedule's limits don't fit: ${esc(problems[0])} Change them on the Schedule page.</p>` : ''
@@ -179,20 +405,25 @@ async function addTeam(h: TeamsPageHost) {
   if (!div) throw new Error('Pick a division.')
   const rom = h.romBytes()
   const names = [location, key, name, form.arena.trim() || `${location} Arena`]
-  const school: SchoolGrades | undefined = f.isCollege ? { ...form.grades } : undefined
-  const entry = (slot: number) => ({ key, conference: div.conference, division: div.division, rival: null, look: slot, borrowed: true, ...(form.state ? { state: form.state } : {}), ...(school ? { school } : {}) })
+  const own = f.isCollege ? presetOf(form.look)?.school : undefined   // a preset school's
+  const school: SchoolGrades | undefined = f.isCollege ? { ...form.grades, ...(own?.usOnly ? { usOnly: true } : {}) } : undefined
+  // Its rivals in the league, by their locations. (Its rivals added later are joined to it then.)
+  const rivals = own ? f.refs.filter((r) => own.rivals.includes(f.team(r.key).names[0])).map((r) => r.key) : []
+  const entry = (slot: number) => ({ key, conference: div.conference, division: div.division, rival: rivals[0] ?? null, ...(rivals.length ? { rivals } : {}), look: slot, borrowed: true, ...(form.state ? { state: form.state } : {}), ...(school ? { school } : {}) })
   const placeOf = (r: { index: number }) => { const t = f.league.teams[r.index] as NewLeagueTeam; return { t, slot: t.league?.look ?? r.index } }
   let team: NewLeagueTeam, edit: TeamEdit | null = null
-  if (form.look === DEFAULT_LOOK) {
-    // The Expansion Team look, fitted to place 0 (Anaheim's in the base ROM): the home team plays
-    // every game there (matchup-rom HOME_SLOT), and its centre ice takes the look's 48x48 picture.
-    const look = await loadExpansionLook()
-    if (!look || look.palette?.length !== 32) throw new Error("The Expansion Team look couldn't be loaded. Pick a team's look instead.")
-    const own = f.refs.filter((r) => !f.isNewTeam(r.key))
-    const from = own.find((r) => placeOf(r).slot === HOME_SLOT) ?? own[0]
+  const preset = presetOf(form.look)
+  if (form.look === DEFAULT_LOOK || preset) {
+    // The Expansion Team look (or a preset's), fitted to place 0 (Anaheim's in the base ROM): the
+    // home team plays every game there (matchup-rom HOME_SLOT), and its centre ice takes the look's
+    // 48x48 picture, in its home uniform's colours.
+    const look = preset ?? await loadExpansionLook()
+    if (!look || look.palette?.length !== 32) throw new Error(`The ${preset ? `${preset.name} look` : 'Expansion Team look'} couldn't be loaded. Pick a team's look instead.`)
+    const files = f.refs.filter((r) => !f.isNewTeam(r.key))
+    const from = files.find((r) => placeOf(r).slot === HOME_SLOT) ?? files[0]
     if (!from) throw new Error('There is no team to start it from.')
     if (rom) {
-      try { edit = withLook(rom, openRom(rom), HOME_SLOT, {}, { ...look, bannerText: undefined }, false, look.palette).edit }   // the banner says the team's place
+      try { edit = withLook(rom, openRom(rom), HOME_SLOT, {}, { ...look, bannerText: preset?.school ? look.bannerText : undefined }, false, look.palette).edit }   // the banner says the team's place (a school's, its own short name)
       catch { /* the place's own */ }
     }
     team = newTeamFrom({ ...placeOf(from).t, palette: look.palette.slice() }, names, entry(HOME_SLOT))
@@ -204,8 +435,18 @@ async function addTeam(h: TeamsPageHost) {
     // Its own look: the default logo in its colours, and a banner to match.
     if (rom) { try { edit = defaultSnesLook(rom, openRom(rom), slot, team.palette, location) } catch { /* the borrowed place's */ } }
   }
-  if (form.roster === 'draft') { f.addTeam(team, 'draft', edit); return }
-  f.addTeam(team, 'built', edit)
+  // Preset schools added before it that have it as a rival.
+  if (f.isCollege) for (const n of f.newTeams) {
+    const s = presetsLoaded.find((l) => l.names?.[0] === n.team.names[0] && l.names?.[2] === n.team.names[2])?.school
+    const e = n.team.league
+    if (s?.rivals.includes(location) && !e.rivals?.includes(key) && (e.rivals?.length ?? 0) < 3) { e.rivals = [...(e.rivals ?? []), key]; e.rival ??= key }
+  }
+  const size = f.refs.filter((r) => r.conference === div.conference).length
+  f.addTeam(team, form.roster, edit)
+  // Its conference's games, with one more to play.
+  const rules = f.collegeRules
+  if (rules) f.setCollegeRules({ ...rules, conferences: rules.conferences.map((c) => (c.name === div.conference ? fitConference(c, size, size + 1) : c)) })
+  if (form.roster === 'draft') return
   f.setNewTeamRoster(key, builtRoster(h), linesFor(h))
 }
 

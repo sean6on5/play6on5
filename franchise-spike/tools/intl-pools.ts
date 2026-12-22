@@ -5,9 +5,13 @@
 // and these.
 //
 // Usage: tsx tools/intl-pools.ts <FHM Season Exports folder> <out folder> [first year] [last year]
+//   Each season with a historic tournament also gets every player of its real rosters (intl-rosters.ts)
+//   who isn't on an NHL roster, whatever his rank (Sean 2026-12-21: the original rosters).
 //   Writes <out>/<season>.json ("1987-88.json") for each export found, and <out>/index.json.
 import fs from 'node:fs'
 import path from 'node:path'
+import { HISTORIC, nationOf } from '../src/franchise/intl'
+import { realRoster, matchNames } from '../src/franchise/intl-rosters'
 
 const [root, out, firstArg, lastArg] = process.argv.slice(2)
 const CURVES: Record<'F' | 'D' | 'G', Record<number, number[]>> = JSON.parse(fs.readFileSync(new URL('./nhl94-curves.json', import.meta.url), 'utf8'))
@@ -135,6 +139,33 @@ for (const d of seasons) {
       }
     }
   }
+  // The real rosters' players from outside the NHL (any age or rank), each once.
+  const have = new Set(players.map((p) => (p as { bio: { fhmId: number } }).bio.fhmId))
+  const seasonOf = (e: typeof HISTORIC[number]) => (e.slot === 'pre' ? e.year : e.year - 1)
+  let real = 0, missed: string[] = []
+  const named = people.map((p) => ({ name: `${p.m['First Name']} ${p.m['Last Name']}`, bio: { first: p.m['First Name'], last: p.m['Last Name'], nick: p.m['Nick Name'] || undefined }, p }))
+  for (const e of HISTORIC.filter((x) => seasonOf(x) === y)) {
+    for (const code of e.groups.flat()) {
+      const r = realRoster(e.id, code)
+      if (!r) continue
+      const names = [...r.G, ...r.D, ...r.F], fhm = nationOf(code).fhm
+      const found = matchNames(names, named, (x) => [x.p.m.Nationality_One, x.p.m.Nationality_Two, x.p.m.Nationality_Three].some((n) => fhm.includes(n)))
+      found.forEach((x, i) => {
+        if (!x) { missed.push(`${e.id} ${code} ${names[i]}`); return }
+        const p = x.p
+        if (nhl.has(p.m.TeamId) || have.has(Number(p.id))) return
+        have.add(Number(p.id)); real++
+        const t = teamById.get(p.m.TeamId)
+        players.push({
+          name: x.name, role: p.role, attributes: attributesOf(p, pools), pref: p.pos,
+          bio: { fhmId: Number(p.id), first: p.m['First Name'], last: p.m['Last Name'], nick: p.m['Nick Name'] || undefined, born: pad(p.m['Date Of Birth']), age: p.age, height: num(p.m.Height), weight: num(p.m.Weight),
+            nationality: p.m.Nationality_One, nationality2: p.m.Nationality_Two || undefined, shoots: p.m.Hand === 'Right' ? 'R' : 'L', position: p.pos, ability: p.ability, potential: p.potential,
+            team: t?.Abbr ?? null, league: leagues.find((l) => l.LeagueId === t?.LeagueId)?.Abbr ?? null, real: true },
+        })
+      })
+    }
+  }
+  if (real || missed.length) console.log(`${SEASON}: ${real} real-roster players added; not in the export: ${missed.length}${missed.length ? ` (${missed.join(', ')})` : ''}`)
   fs.writeFileSync(path.join(out, `${SEASON}.json`), JSON.stringify({ file: 'NHL94 Franchise international pool', format: 1, season: SEASON, players }))
   if (!index.includes(SEASON)) index.push(SEASON)
   console.log(`${SEASON}: ${players.length} players`)

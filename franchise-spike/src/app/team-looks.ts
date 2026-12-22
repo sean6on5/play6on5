@@ -16,6 +16,7 @@ import { snesBlockColours } from '../../../NOSE4Web Source/src/core/snesblockcol
 import { NO_SNES_PICTURE_EDITS, snesCentreIce, snesCentreIceFromImage, snesLogo, type SnesPictureEdits } from '../../../NOSE4Web Source/src/core/snespictures'
 import { snesScoreLogo, snesScoreLogosSupported } from '../../../NOSE4Web Source/src/core/snesscorelogos'
 import { jerseyIceColours, type AlternateJersey, type CrestStyle, type TeamEdit } from '../franchise/team-edits'
+import type { SchoolGradeKey } from '../franchise/grades'
 import { decodeJson, encodeJson } from './saves'
 import { loadValue, saveValue, deleteValue } from '../store'
 import type { Franchise } from './franchise'
@@ -41,6 +42,17 @@ export interface TeamLook {
   scoreLogo?: { picture: Picture; palette: number[] } | 'letters'
   alternates?: AlternateJersey[]   // alternate jerseys and their own logos (Sean 2026-11-27)
   homeHalf?: 0 | 1                 // which uniform is home, where set (Sean 2026-11-27)
+  presetKeys?: string[]            // an expansion preset's short names to try, in order (tools/expansion-presets.mjs)
+  school?: PresetSchool            // an NCAA expansion preset's school (tools/ncaa-expansion-presets.ts)
+}
+// What an NCAA expansion preset fills Create a school in with, beside its names and look.
+export interface PresetSchool {
+  state: string
+  conference: string
+  rivals: string[]                               // schools' locations ("Georgia Tech")
+  roster: { F: number; D: number; G: number }    // made-up players' grades, 1 (E) to 5 (A)
+  grades: Record<SchoolGradeKey, number>
+  usOnly?: boolean                               // a service academy
 }
 export interface LooksFile { file: typeof LOOK_FILE; version: 1; name: string; looks: TeamLook[] }
 

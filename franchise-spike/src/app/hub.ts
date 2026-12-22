@@ -26,10 +26,10 @@ import { gradeText, gradeStep } from '../franchise/grades'
 import { GRADE_COLOURS } from './player-card'
 import { WjcPage, type WjcActions } from './wjc-page'
 import { IntlPage, type IntlActions } from './intl-page'
-import { setupDay as intlSetupDay, type Intl } from '../franchise/intl'
+import { setupDay as intlSetupDay, nationName, type Intl } from '../franchise/intl'
 import { renderOffseason } from './offseason-page'
 import { renderNhlOffseason } from './nhl-offseason-page'
-import { wjcSetupDay } from '../franchise/wjc'
+import { wjcSetupDay, countryOf } from '../franchise/wjc'
 import { esc, dateLong, dateShort, resultFor, table, boxScoreHtml, mmss, sourceLabel } from './views'
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
@@ -172,7 +172,7 @@ export class Hub {
   }
 
   // Saving also rolls the computer teams' trades for the days gone by (trades.ts, Sean 2026-12-03).
-  async save() { if (!this.f.isCollege) rollCpuTrades(this.f, this.game); await this.f.persist() }
+  async save() { if (!this.f.isCollege && !this.f.tournament) rollCpuTrades(this.f, this.game); await this.f.persist() }
 
   // ------------------------------------------------------------------ team banners
   // Each team's menu banner from the league's pictures (the game's own look), or a lettered stand-in.
@@ -243,10 +243,15 @@ export class Hub {
     const wj = this.f.save.wjc
     if (!setup && wj?.status === 'done' && wj.final && !wj.recapSeen && this.wjcShown()) { this.mode = 'wjc'; this.wjc.tab = 'today' }
     if (setup || (this.mode === 'wjc' && !this.wjcShown()) || (this.mode === 'intl' && !this.intlShown())) this.mode = 'club'
+    // Tournaments mode (Sean 2026-12-21): the tournament is all there is.
+    const tm = this.f.tournament
+    if (tm && !setup) this.mode = tm.kind
+    document.body.classList.toggle('tournament-mode', !!tm)
     const intlNow = !setup && this.intlShown()
-    $('view-wjc').hidden = setup || (!this.wjcShown() && !intlNow)
+    $('view-wjc').hidden = setup || !!tm || (!this.wjcShown() && !intlNow)
     $('view-wjc').textContent = this.mode !== 'club' ? `View ${this.f.isCollege ? 'NCAA' : this.f.fileLeague.extra?.league ?? 'NHL'}` : intlNow ? `View ${this.f.intlCurrent()!.event.short}` : 'View WJC'
-    $('hub-tabs').hidden = this.mode !== 'club'
+    // Tournaments mode keeps the tab strip for its Start menu button alone (the CSS hides the rest).
+    $('hub-tabs').hidden = this.mode !== 'club' && !tm
     if (this.mode !== 'club') {
       const page = this.mode === 'wjc' ? 'page-wjc' : 'page-intl'
       document.querySelectorAll<HTMLElement>('.hub-page').forEach((p) => { p.hidden = p.id !== page })
@@ -317,6 +322,16 @@ export class Hub {
   // ------------------------------------------------------------------ header and day bar
   private header() {
     const f = this.f, me = f.user
+    if (f.tournament) {
+      const t = f.tournament.kind === 'wjc' ? null : f.intlEvents()[0]
+      const user = f.tournament.kind === 'wjc' ? f.save.wjc?.user : t?.user
+      const country = user ? (f.tournament.kind === 'wjc' ? countryOf(user).name : nationName(user, t!.year)) : ''
+      $('hub-team').innerHTML = `<div class="team-name">${esc(f.tournament.name)}</div>`
+      $('hub-record').textContent = user ? `You manage ${country}` : ''
+      $('hub-spider').innerHTML = ''
+      $('hub-date').innerHTML = `<div>${esc(dateLong(f.today))}</div>`
+      return
+    }
     if (f.settingUp) {
       $('hub-team').innerHTML = this.teamTag(me.key)
       $('hub-record').textContent = `${f.name(me.key)} - ${me.division}`
@@ -331,7 +346,7 @@ export class Hub {
     $('hub-team').innerHTML = this.teamTag(me.key)
     $('hub-spider').innerHTML = teamGrades(f.team(me.key), this.game)
     // Stacked (Sean 2026-12-03): the record over the standings place; the phase, round and date one per line.
-    $('hub-record').innerHTML = `<div>${esc(f.recordText(row))}, ${row.pts} pts</div><div>${ord(place)} in the ${esc(me.division)}</div>`
+    $('hub-record').innerHTML = `<div>${esc(f.recordText(row))}, ${row.pts} pts</div><div>${ord(place)} in the ${esc(me.division)}</div>${f.isCollege ? this.rankLines() : ''}`
     const po = f.playoffs
     const lines = po?.champion ? [`${f.name(po.champion)} win the championship`]
       : po && !po.error ? [f.isCollege ? 'National tournament' : 'Playoffs', roundName(po, po.rounds.length), dateLong(f.today)]
@@ -377,7 +392,8 @@ export class Hub {
     }
     const left = [...f.gamesOn(f.today).filter((g) => !f.result(g.id)), ...f.wjcGamesOn(f.today).filter((g) => !f.save.wjc!.season.results[g.id]), ...f.intlGamesOn(f.today).filter(({ t, g }) => !t.season.results[g.id])]
     const next = f.nextDate(f.today)
-    $('day-left').textContent = f.seasonOver() ? (f.isCollege ? 'The off-season: see Today.' : 'Every game has been played.')
+    const over = f.tournament && (f.tournament.kind === 'wjc' ? f.save.wjc?.status === 'done' : f.intlEvents()[0]?.status === 'done')
+    $('day-left').textContent = over ? 'The tournament is over: see the Recap. Start menu takes you back.' : f.seasonOver() ? (f.isCollege ? 'The off-season: see Today.' : 'Every game has been played.')
       : left.length ? `${left.length} game${left.length > 1 ? 's' : ''} left today.` : 'All of today\'s games are done.'
     $<HTMLButtonElement>('advance').disabled = f.seasonOver() || (!next && !left.length)
     $('advance').textContent = next ? `Advance to ${dateShort(next)}` : f.regularSeasonOver() ? 'Advance' : 'Finish the day'
@@ -919,11 +935,22 @@ export class Hub {
     return poll(rating, gd, k)
   }
 
+  // The poll's length: the national tournament's field + 4.
+  private pollSize() { return Math.min(this.f.refs.length, (this.f.playoffRules.teams ?? 16) + 4) }
+  // Your team's KRACH and poll places, under its record in the header (college). Neither before
+  // the season's first game.
+  private rankLines(): string {
+    const key = this.f.user.key, k = this.f.krach(), at = k.findIndex((x) => x.key === key), mine = k[at]
+    const place = this.pollRows(k).findIndex((x) => x.key === key) + 1
+    const pollText = !k.some((x) => x.gp) ? 'not released yet' : place <= this.pollSize() ? `#${place}` : 'Unranked'
+    return `<div>KRACH: ${mine?.gp ? `#${at + 1} (${mine.krach.toFixed(1)})` : '—'}</div><div>Poll: ${pollText}</div>`
+  }
+
   private rankingsHtml(): string {
     const f = this.f
     const k = f.krach(), rows = f.standings()
     const p = this.pollRows(k)
-    const size = Math.min(f.refs.length, (f.playoffRules.teams ?? 16) + 4)
+    const size = this.pollSize()
     const rec = new Map(rows.map((r) => [r.key, r]))
     const record = (key: string) => { const r = rec.get(key); return r ? `${r.w}-${r.l}-${r.t + r.otl}` : '' }   // W-L and ties or OT losses
     const kRank = new Map(k.map((x, i) => [x.key, i + 1]))

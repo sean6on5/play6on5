@@ -34,24 +34,30 @@ export function table(head: string[], rows: (string | number)[][], opts: { cls?:
 export function boxScoreHtml(f: Franchise, r: GameResult, ctx?: { game: ScheduledGame; name: (k: string) => string }): string {
   const g = ctx?.game ?? f.game(r.id)!
   const nm: (k: string) => string = ctx?.name ?? ((k: string) => f.name(k))
+  return boxScoreOf(r, { away: nm(g.away), home: nm(g.home), when: dateLong(g.date) })
+}
+
+// The box score itself, for any game, kept or not (Play Now's too: Sean 2026-12-21, every game
+// gets it). names: the two sides' names; when: the line under the score (a date, or "Play Now").
+export function boxScoreOf(r: GameResult, names: { away: string; home: string; when: string }): string {
+  const nm = (s: 'home' | 'away') => names[s]
   const side = (s: 'home' | 'away') => {
-    const line = r.box[s], names = r.rosters[s], goalies = s === 'home' ? r.rosters.homeGoalies : r.rosters.awayGoalies
-    const players = line.players.slice(0, names.length).map((p, i) => ({ ...p, name: names[i], goalie: i < goalies })).filter((p) => p.toiSecs > 0)
+    const line = r.box[s], players0 = r.rosters[s], goalies = s === 'home' ? r.rosters.homeGoalies : r.rosters.awayGoalies
+    const players = line.players.slice(0, players0.length).map((p, i) => ({ ...p, name: players0[i], goalie: i < goalies })).filter((p) => p.toiSecs > 0)
     const sk = players.filter((p) => !p.goalie), gs = players.filter((p) => p.goalie)
-    return `<h3>${esc(nm(r[s].key))} - ${line.goals}</h3>
+    return `<h3>${esc(nm(s))} - ${line.goals}</h3>
       <p class="note">Shots ${line.shots} - PP ${line.ppGoals}/${line.powerPlays} - PIM ${line.pim} - Faceoffs ${line.faceoffsWon} - Checks ${line.checks} - Passes ${line.passesMade}/${line.passesTried}</p>
       ${table(['Skater', 'G', 'A', 'P', 'S', 'PIM', 'TOI'], sk.map((p) => [esc(p.name), p.goals, p.assists, p.goals + p.assists, p.shots, p.pim, mmss(p.toiSecs)]), { cls: 'stats' })}
       ${table(['Goalie', 'SA', 'GA', 'SV%', 'TOI'], gs.map((p) => [esc(p.name), p.shots, p.goals, p.shots ? ((p.shots - p.goals) / p.shots).toFixed(3) : '-', mmss(p.toiSecs)]), { cls: 'stats' })}`
   }
-  const sideOf = (s: 'home' | 'away') => r.rosters[s]
   const scoring = r.box.goals.map((x) => {
-    const names = sideOf(x.side)
+    const roster = r.rosters[x.side]
     const per = ['1st', '2nd', '3rd', 'OT'][x.period] ?? ''
-    const a = x.assists.map((i) => esc(names[i] ?? '?')).join(', ')
-    return `<li><b>${per} ${mmss(x.secs)}</b> ${esc(nm(r[x.side].key))}: ${esc(names[x.scorer] ?? '?')}${x.strength !== 'EV' ? ` (${x.strength})` : ''}${a ? ` - ${a}` : ' - unassisted'}</li>`
+    const a = x.assists.map((i) => esc(roster[i] ?? '?')).join(', ')
+    return `<li><b>${per} ${mmss(x.secs)}</b> ${esc(nm(x.side))}: ${esc(roster[x.scorer] ?? '?')}${x.strength !== 'EV' ? ` (${x.strength})` : ''}${a ? ` - ${a}` : ' - unassisted'}</li>`
   }).join('')
-  return `<p class="teams-line">${esc(nm(g.away))} ${r.away.goals}, ${esc(nm(g.home))} ${r.home.goals}${r.shootout ? ' (SO)' : r.overtime ? ' (OT)' : ''}</p>
-    <p class="note">${dateLong(g.date)} - ${sourceLabel(r) === 'sim' ? 'Simulated' : sourceLabel(r) === 'played' ? 'Played' : 'Watched (CPU v CPU)'}</p>
+  return `<p class="teams-line">${esc(names.away)} ${r.away.goals}, ${esc(names.home)} ${r.home.goals}${r.shootout ? ' (SO)' : r.overtime ? ' (OT)' : ''}</p>
+    <p class="note">${esc(names.when)} - ${sourceLabel(r) === 'sim' ? 'Simulated' : sourceLabel(r) === 'played' ? 'Played' : 'Watched (CPU v CPU)'}</p>
     ${scoring ? `<h3>Scoring</h3><ol class="scoring">${scoring}</ol>` : '<p class="note">No goals.</p>'}
     ${side('away')}${side('home')}`
 }

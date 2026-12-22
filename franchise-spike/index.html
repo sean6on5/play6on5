@@ -16,25 +16,58 @@
     <!-- 1. Files -->
     <section id="start" class="panel">
       <!-- The season: continue it (left) or set up a new one (right). -->
-      <div id="begin" class="box start-box" hidden>
+      <div id="begin" class="start-tabbed" hidden>
+        <!-- Each mode is a tab, like the Franchise Mode menu (Sean 2026-12-21; src/app/start-tabs.ts). -->
+        <nav id="start-tabs" class="tabs">
+          <button data-start-tab="playnow" class="on">Play Now</button>
+          <button data-start-tab="franchise">Career Mode</button>
+          <button data-start-tab="tournaments">Tournaments</button>
+          <button data-start-tab="settings">Settings</button>
+        </nav>
+        <div class="box start-box">
         <!-- Sean 2026-11-27: Play Now and Tournament Now on the left, Franchise Mode on the right. -->
         <div class="start-modes">
           <div class="start-quick">
-            <div class="start-mode">
-              <h2>Play Now</h2>
-              <p class="note">Play a match-up between any team in NHL history, or with 2026-27 rosters in available leagues.</p>
-              <button id="play-now" class="primary">Start a game</button>
+            <div class="start-mode" data-start-page="playnow">
+              <!-- A featured match-up ready to go (Sean 2026-12-21; app/play-now-featured.ts), or pick any two teams. -->
+              <div id="playnow" class="pn-inline">
+              <div class="pn-sides">
+                <div class="pn-side" data-pn="away"><h3>Away</h3>
+                  <label>Season <select data-pn-season></select></label>
+                  <label>Team <select data-pn-team></select></label>
+                  <div class="pn-banner" data-pn-banner></div></div>
+                <div class="pn-at"><p class="pn-featured" hidden><span id="pn-featured"></span></p><div class="pn-league"><label>League <select id="pn-league"></select></label></div><div class="pn-at-word">at</div><div id="pn-spider" class="jd-spider"></div><div class="pn-buttons"><button id="pn-shuffle">Another match-up</button><div class="pn-go-row"><button class="primary" data-pn-go="2">Play as away</button><button class="primary" data-pn-go="1">Play as home</button></div><button data-pn-go="0">Watch</button></div></div>
+                <div class="pn-side" data-pn="home"><h3>Home</h3>
+                  <label>Season <select data-pn-season></select></label>
+                  <label>Team <select data-pn-team></select></label>
+                  <div class="pn-banner" data-pn-banner></div></div>
+              </div>
+              <p id="pn-status" class="note"></p>
+              <div id="pn-options"></div>
+              </div>
             </div>
-            <!-- Tournament Now: dropped from the menu for now (Sean 2026-12-10). -->
+            <!-- Tournaments (Sean 2026-12-21, v1.1): one tournament on its own (src/app/tournament-mode.ts). -->
+            <div class="start-mode start-tournaments" data-start-page="tournaments">
+              <p class="note">Play the World Juniors or a World Cup of Hockey with 2026-27 rosters, or a tournament from hockey history with its real rosters.</p>
+              <!-- Continue (left) and a new one (right), side by side (Sean 2026-12-21). -->
+              <div class="start-options">
+              <div id="tour-continue" hidden><p id="tour-continue-text" class="note"></p><button id="tour-continue-btn" class="primary">Continue</button></div>
+              <div class="tour-new">
+              <label class="tour-pick">Tournament <select id="tour-select"></select></label>
+              <button id="tour-start" class="primary">Start a tournament</button>
+              <p id="tour-note" class="note"></p>
+              </div>
+              </div>
+            </div>
             <!-- Settings (Sean 2026-12-15): controls, display, Play Now hacks, Team Looks. -->
-            <div class="start-mode start-settings">
-              <h2>Settings</h2>
-              <p class="note">Set up and calibrate your controllers, widescreen, the hacks Play Now games use, and make or edit Team Looks.</p>
-              <button id="app-settings-open">Settings</button>
+            <!-- Right in the tab (Sean 2026-12-21): this browser's settings, not a season's (app-settings.ts). -->
+            <div class="start-mode start-settings" data-start-page="settings">
+              <div id="as-page"></div>
             </div>
           </div>
-          <div class="start-franchise">
-            <h2>Franchise Mode</h2>
+          <div class="start-franchise" data-start-page="franchise">
+            <!-- Continue (left) and a new career (right), side by side (Sean 2026-12-21). -->
+            <div class="start-options">
             <div id="continue-box" hidden>
               <div id="continue-text" class="continue-text"></div>
               <button id="continue" class="primary">Continue</button>
@@ -51,12 +84,15 @@
               <p id="preset-note" class="note preset-note"></p>
               <!-- A set-up stored: Continue set-up or Create new; none: Start (Sean 2026-12-10). -->
               <div class="start-buttons"><button id="new-season" class="primary">Start</button><button id="new-setup" class="primary" hidden>Create new</button></div>
-              <p class="import-setup"><button id="import-setup" class="link">Import a league set-up...</button>
+              <!-- Off the Franchise Mode tab (Sean 2026-12-21); kept so its code still has its elements. -->
+              <p class="import-setup" hidden><button id="import-setup" class="link">Import a league set-up...</button>
                 <input type="file" id="import-setup-file" accept=".nhl94league,.json,.gz" hidden>
                 <span class="note">a league someone set up and exported: its files, rules and uniforms</span></p>
               <p id="start-status" class="note"></p>
             </div>
+            </div>
           </div>
+        </div>
         </div>
       </div>
 
@@ -67,9 +103,9 @@
           <span class="note">A saved game downloaded from this app (on this computer or another).</span></p>
       </div>
 
-      <div class="box">
-        <h2>Your ROM</h2>
-        <p class="note">Your NHL 94 ROM stays in this browser and is never uploaded. The page remembers it for next time.</p>
+      <!-- With no ROM yet, this card is all the page shows (Sean 2026-12-21; showBegin in main.ts). -->
+      <div id="rom-box" class="box">
+        <p id="rom-note" class="note">Your NHL 94 ROM stays in this browser and is never uploaded. The page remembers it for next time.</p>
         <div class="files">
           <label><span class="label-text">NHL 94 ROM for the SNES (<code>.sfc</code> or <code>.smc</code>)</span> <input type="file" id="rom-file" accept=".sfc,.smc" /></label>
           <label hidden><span class="label-text">League file (<code>nhl94snes_2025-26_league.json</code> or <code>nhl94_project.json</code>)</span> <input type="file" id="league-file" accept=".json,application/json" /></label>
@@ -83,39 +119,7 @@
       </div>
     </section>
 
-    <!-- Play Now (Sean 2026-11-27): a one-off game between any two teams of one league, from any seasons. -->
-    <section id="playnow" class="panel" hidden>
-      <div class="box">
-        <h2>Play Now</h2>
-        <p class="note">A one-off game: pick a league, then each team from any of its seasons, and their jerseys. Nothing is saved.</p>
-        <div class="pn-league"><label>League <select id="pn-league"></select></label></div>
-        <div class="pn-sides">
-          <div class="pn-side" data-pn="away"><h3>Away</h3>
-            <label>Season <select data-pn-season></select></label>
-            <label>Team <select data-pn-team></select></label>
-            <div class="pn-banner" data-pn-banner></div></div>
-          <div class="pn-at"><div class="pn-at-word">at</div><div id="pn-spider" class="jd-spider"></div></div>
-          <div class="pn-side" data-pn="home"><h3>Home</h3>
-            <label>Season <select data-pn-season></select></label>
-            <label>Team <select data-pn-team></select></label>
-            <div class="pn-banner" data-pn-banner></div></div>
-        </div>
-        <div id="pn-options"></div>
-        <p class="pn-buttons"><button class="primary" data-pn-go="2">Play as away</button><button class="primary" data-pn-go="1">Play as home</button><button data-pn-go="0">Watch</button></p>
-        <p id="pn-status" class="note"></p>
-        <p><button id="pn-back" class="link">Back to the start page</button></p>
-      </div>
-    </section>
 
-    <!-- Settings from the start page (Sean 2026-12-15; app-settings.ts): this browser's, not a season's. -->
-    <section id="app-settings" class="panel" hidden>
-      <div class="box">
-        <h2>Settings</h2>
-        <p class="note">Kept in this browser for every game. A season's own rules, hacks and teams are in its Settings.</p>
-        <p><button id="as-back" class="link">Back to the start page</button></p>
-      </div>
-      <div id="as-page"></div>
-    </section>
 
     <!-- Team Looks (Settings): a season's teams in the Team editor, saved nowhere but in exported files. -->
     <section id="looks" class="panel" hidden>

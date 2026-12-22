@@ -8,7 +8,7 @@ import { primeDefaults } from './franchise/progression'
 import { scoringFor } from './franchise/scoring'
 import { pickJerseys, jerseyPanel } from './app/jersey-picker'
 import { countryEdit } from './app/country-looks'
-import { WJC_COUNTRIES, ALL_COUNTRIES, countryOf } from './franchise/wjc'
+import { WJC_COUNTRIES, ALL_COUNTRIES, countryOf, wjcSetupDay } from './franchise/wjc'
 import { slotOptions, choiceLabel, plannedEvent, setupDay as intlSetupDay, nationName, gameTied, startYearOf, type Intl, type Slot, type Choice } from './franchise/intl'
 import { optionsOf, OT_SHORT, gameOptionsHtml, readGameOptions, type GameOptions } from './app/game-options'
 import { matchupSpider, topPlayersHtml } from './app/team-spider'
@@ -30,17 +30,22 @@ import { PRESETS, fetchPreset, fetchPresetSetup, fetchPresetLooks, presetInUse, 
 import { leagueTeams, STRUCTURE_MARK, type LeagueStructure, type TeamLeagueEntry } from './franchise/structure'
 import { makeSchedule, type Schedule, type ScheduledGame } from './franchise/schedule'
 import { TIE_STYLES, MODERN_NHL_TIES, otSkaters, withOtSkaters, type SimSettings, type TiedGames } from './franchise/season'
-import { Franchise, loadSave, deleteSave, loadSetup, deleteSetup, type FranchiseSave } from './app/franchise'
+import { Franchise, loadSave, deleteSave, loadSetup, deleteSetup, loadTournament, type FranchiseSave } from './app/franchise'
+import { TOURNAMENTS, tournamentOf, tournamentSave } from './app/tournament-mode'
 import { alignmentProblems } from './app/setup-pages'
 import { seasonHackState, recommendedSeasonHacks } from './snes-hacks'
 import { rangeProblems } from './franchise/schedule'
 import { collegeProblems } from './franchise/college'
 import { scheduleRange } from './franchise/structure'
 import { Hub } from './app/hub'
+import { mountStartTabs, showStartTab } from './app/start-tabs'
+import { PN_INTL, PN_WJC, PN_MENS, PN_JUNIORS, isIntlId, pnIntlOf, pnIntlShort, pnIntlTeam, countrySlot, featuredMatchup } from './app/play-now-featured'
 import { BannerMaker, SnesBannerMaker } from './app/banners'
 import { installPlayerHover } from './app/player-hover'
 import { playMatchup, leaveGame, toggleMute } from './app/player'
-import { boxScoreHtml, esc, dateLong } from './app/views'
+import { boxScoreHtml, boxScoreOf, esc, dateLong } from './app/views'
+import type { BoxScore } from './boxscore'
+import type { GameResult } from './franchise/season'
 import { ask, tell, askText } from './app/ask'
 import { setupOf, setupFileBytes, readSetupFile, setupFileName, downloadBytes } from './app/league-setup-file'
 import { listSaves, writeSave, readSave, deleteSaved, saveFileText, readSaveFile, download, fileName, type SaveMeta } from './app/saves'
@@ -135,8 +140,19 @@ function useLeagueFiles(): boolean {
 let draft: FranchiseSave | undefined
 async function showBegin(_stay = false) {
   const ready = !!(romFile && league && structure && romGame?.platform === league.platform)
-  $('begin').hidden = false
+  // First visit (no ROM yet): only the ROM card, until a ROM is chosen (Sean 2026-12-21).
+  const first = !romFile
+  $('begin').hidden = first
+  $('rom-box').classList.toggle('rom-first', first)
+  $('rom-note').textContent = first
+    ? "Upload any NHL '94 SNES ROM in .sfc or .smc format to get started. Your ROM stays in this browser and is never uploaded. The page remembers it for next time."
+    : 'Your NHL 94 ROM stays in this browser and is never uploaded. The page remembers it for next time.'
+  $('forget').hidden = first
+  if (first) $('saves-box').hidden = true
   showPresets(ready)
+  void showTournaments()
+  // The open tab again once there's a ROM: Play Now's match-up needs only the ROM, not a season's files.
+  if (!first) showStartTab()
   if (!ready) { $('continue-box').hidden = true; return }
   const refs = refsOf(league!, structure!)
   $('saves-box').hidden = false
@@ -210,6 +226,66 @@ $<HTMLSelectElement>('preset-select').addEventListener('change', async (e) => {
     await remember('league', got.league); await remember('structure', got.structure); await remember('schedule', got.schedule)
   } catch (err) { $('preset-note').textContent = (err as Error).message; return }
   await showBegin(true)
+})
+
+// ---- Tournaments (Sean 2026-12-21, v1.1; tournament-mode.ts): one tournament on its own, played as a
+// save of its season's prepared league with no club games. Kept apart from the franchise's save.
+let tourSaved: FranchiseSave | undefined
+async function showTournaments() {
+  const sel = $<HTMLSelectElement>('tour-select')
+  if (!sel.options.length) {
+    const opts = (g: 'now' | 'past') => TOURNAMENTS.filter((t) => t.group === g).map((t) => `<option value="${t.id}">${esc(t.label)}</option>`).join('')
+    sel.innerHTML = `<optgroup label="2026-27 rosters">${opts('now')}</optgroup><optgroup label="From hockey history (real rosters)">${opts('past')}</optgroup>`
+  }
+  tourSaved = await loadTournament()
+  const snes = !!romFile && romGame?.platform === 'snes'
+  $('tour-continue').hidden = !tourSaved || !snes
+  if (tourSaved?.tournament) {
+    const t = tourSaved.tournament, ev = tourSaved.intl?.events[0], w = tourSaved.wjc
+    const status = t.kind === 'wjc' ? (w?.status === 'done' ? 'over' : w ? 'under way' : 'being set up') : (ev?.status === 'done' ? 'over' : ev ? 'under way' : 'being set up')
+    $('tour-continue-text').textContent = `${t.name}: ${status}, ${dateLong(tourSaved.currentDate)}.`
+  }
+  $<HTMLButtonElement>('tour-start').disabled = !snes
+  $('tour-note').textContent = snes ? '' : 'Choose your NHL 94 ROM under Your ROM below first.'
+}
+// The prepared season a tournament is played in.
+async function tournamentLeague(presetId: string): Promise<{ league: League; structure: LeagueStructure }> {
+  const p = PRESETS.find((x) => x.id === presetId)
+  if (!p) throw new Error(`The ${presetId.slice(4)} season isn't in this app.`)
+  const got = await fetchPreset(p)
+  return { league: readLeagueFile(got.league), structure: json(got.structure) as LeagueStructure }
+}
+async function openTournament(save: FranchiseSave) {
+  const { league: lg, structure: st } = await tournamentLeague(save.tournament!.preset)
+  openHub(new Franchise(lg, st, save))
+}
+$('tour-start').addEventListener('click', async () => {
+  const c = tournamentOf($<HTMLSelectElement>('tour-select').value)
+  if (!c || !romFile) return
+  if (tourSaved?.tournament && !await ask(`Start the ${c.label}? The tournament in progress (${tourSaved.tournament.name}) is replaced.`, 'Start it')) return
+  $('tour-note').textContent = `Loading the ${c.preset.slice(4)} season...`
+  try {
+    const { league: lg, structure: st } = await tournamentLeague(c.preset)
+    // Any team: the season has no club games.
+    const first = refsOf(lg, st)[0].key
+    const none: Schedule = { file: 'NHL94 Franchise schedule', format: 1, league: st.name, season: st.season, seed: 0, teams: {}, games: [], notes: [] } as unknown as Schedule
+    const f = Franchise.start(lg, st, none, first)
+    f.save.tournament = tournamentSave(c)
+    f.save.leagueSettings = { ...settings, ...primeDefaults(false) }
+    try { f.save.hacks = recommendedSeasonHacks(romFile.bytes) } catch { /* the ROM's own */ }
+    // The season's default looks: club colours for the players' photos.
+    try { const looks = await fetchPresetLooks(c.preset); if (looks?.looks.length) applyLibrary(f, romFile.bytes, openRom(romFile.bytes), looks) } catch (e) { console.warn('tournament looks', e) }
+    f.save.worldJuniors = c.kind === 'wjc'
+    f.save.currentDate = c.kind === 'wjc' ? wjcSetupDay(f.wjcEnds) : intlSetupDay(c.event!)
+    await f.persist()
+    tourSaved = f.save
+    $('tour-note').textContent = ''
+    openHub(f)
+  } catch (e) { $('tour-note').textContent = (e as Error).message }
+})
+$('tour-continue-btn').addEventListener('click', async () => {
+  if (!tourSaved) return
+  try { await openTournament(tourSaved) } catch (e) { $('tour-note').textContent = (e as Error).message }
 })
 
 // Opens the set-up (the draft if there is one), on the Settings tab.
@@ -559,7 +635,7 @@ const simSettings = (): SimSettings => ({ wideRatings: !!league?.hacks?.wideRati
   overtimeSeconds: romGame?.platform === 'snes' ? 300 : undefined })   // the SNES's regular-season overtime: 5 minutes
 
 // ---------------------------------------------------------------- screens
-const SCREENS = ['start', 'hub', 'game', 'final', 'playnow', 'app-settings', 'looks']
+const SCREENS = ['start', 'hub', 'game', 'final', 'looks']
 function screen(which: 'start' | 'hub' | 'game' | 'final') {
   if (which !== 'game' && document.fullscreenElement) void document.exitFullscreen()
   for (const id of SCREENS) $(id).hidden = id !== which
@@ -872,7 +948,8 @@ $('export-season').addEventListener('click', async () => {
 $('change-files').addEventListener('click', async () => { screen('start'); await showBegin(true) })
 // Back to the start menu from a season (or a set-up): it's kept as it is, to continue later.
 $('to-start').addEventListener('click', async () => {
-  if (franchise) { await franchise.persist(); if (franchise.newSaveSetup) draft = franchise.save; else saved = franchise.save }
+  if (franchise?.tournament) { await franchise.persist(); tourSaved = franchise.save }
+  else if (franchise) { await franchise.persist(); if (franchise.newSaveSetup) draft = franchise.save; else saved = franchise.save }
   screen('start'); await showBegin(true)
 })
 $('end-season').addEventListener('click', async () => {
@@ -902,6 +979,8 @@ const pnLeague = (id: string) => {
   return got
 }
 const seasonOf = (id: string) => id.replace(/^[a-z]+-/, '').replace(/-live$/, '')
+// How a side's season reads in titles: 1987-88, or a tournament's year (International).
+const pnSeasonLabel = (id: string) => (isIntlId(id) ? pnIntlShort(id) : seasonOf(id))
 async function pnDefaultEdit(rom: Uint8Array, project: ReturnType<typeof openRom>, t: LeagueTeam) {
   const tf = t as LeagueTeam & { league?: TeamLeagueEntry & { logo?: string }; eraColours?: boolean; fhm?: { colours?: string[] } }, e = tf.league
   let edit: TeamEdit = {}
@@ -910,23 +989,25 @@ async function pnDefaultEdit(rom: Uint8Array, project: ReturnType<typeof openRom
   if (e?.logo) { try { edit = { ...edit, ...await logosFromPng(rom, project, e.look ?? 0, e.logo, t.palette.slice(0, 16)) } } catch (err) { console.warn('logo', err) } }
   return edit
 }
-function pnFillSeasons() {
-  const lg = $<HTMLSelectElement>('pn-league').value, seasons = pnLeagues()[lg] ?? []
+// Men's Int'l's "seasons" are tournaments, World Juniors' 2026-27 (Sean 2026-12-21; play-now-featured.ts).
+function pnFillSeasons(fill = true) {
+  const lg = $<HTMLSelectElement>('pn-league').value
+  const seasons = lg === PN_MENS || lg === PN_JUNIORS ? (lg === PN_MENS ? PN_INTL : PN_WJC).map((x) => ({ id: x.id, label: x.label })) : (pnLeagues()[lg] ?? []).map((p) => ({ id: p.id, label: presetSeasonLabel(p.id) }))
   document.querySelectorAll<HTMLElement>('[data-pn]').forEach((side) => {
     const sel = side.querySelector<HTMLSelectElement>('[data-pn-season]')!
-    sel.innerHTML = seasons.map((p) => `<option value="${p.id}">${esc(presetSeasonLabel(p.id))}</option>`).join('')
-    void pnFillTeams(side)
+    sel.innerHTML = seasons.map((p) => `<option value="${p.id}">${esc(p.label)}</option>`).join('')
+    if (fill) void pnFillTeams(side)
   })
 }
 async function pnFillTeams(side: HTMLElement) {
   const id = side.querySelector<HTMLSelectElement>('[data-pn-season]')!.value, sel = side.querySelector<HTMLSelectElement>('[data-pn-team]')!
   sel.innerHTML = '<option>Loading...</option>'
   try {
-    const lg = await pnLeague(id)
-    const opts = lg.teams.map((t, i) => ({ i, name: `${t.names[0]} ${t.names[2]}`.trim() })).sort((a, b) => a.name.localeCompare(b.name))
+    const x = isIntlId(id) ? pnIntlOf(id)! : null
+    const opts = (x ? x.countries.map((c, i) => ({ i, name: nationName(c, x.year) })) : (await pnLeague(id)).teams.map((t, i) => ({ i, name: `${t.names[0]} ${t.names[2]}`.trim() }))).sort((a, b) => a.name.localeCompare(b.name))
     const keep = sel.dataset.want
     sel.innerHTML = opts.map((o) => `<option value="${o.i}"${o.name === keep ? ' selected' : ''}>${esc(o.name)}</option>`).join('')
-    if (!keep && side.dataset.pn === 'home' && opts.length > 1) sel.selectedIndex = 1
+    if (!opts.some((o) => o.name === keep) && side.dataset.pn === 'home' && opts.length > 1) sel.selectedIndex = 1
     void pnPanels()
   } catch (e) { sel.innerHTML = ''; $('pn-status').textContent = (e as Error).message }
 }
@@ -940,8 +1021,6 @@ function pnPick(k: 'away' | 'home') { const side = document.querySelector<HTMLEl
 async function pnMatchup() {
   const rom = romFile!.bytes, project = openRom(rom)
   const a = pnPick('away'), h = pnPick('home')
-  const [la, lh] = await Promise.all([pnLeague(a.id), pnLeague(h.id)])
-  const ta = la.teams[a.i], th = lh.teams[h.i]
   // A season with a default set-up (NCAA 2026-27: Sean's) uses its looks, as a new season does.
   const edit = (id: string, i: number, t: LeagueTeam) => {
     const k = `${id}:${i}`; let e = pnEdits.get(k)
@@ -958,15 +1037,25 @@ async function pnMatchup() {
     }
     return e
   }
-  const two: League = { ...lh, name: 'Play Now', teams: [ta, th], pictures: new Map(), photos: new Map(),
-    menuPalettes: Object.fromEntries([[0, la.menuPalettes[a.i]], [1, lh.menuPalettes[h.i]]].filter(([, v]) => v)) as Record<number, number[]> }
-  const edits = new Map([[0, await edit(a.id, a.i, ta)], [1, await edit(h.id, h.i, th)]])
+  // A country (International) gets its look in its own ROM slot, as tournaments place them.
+  const n = project.teams.length, slots = [a, h].map((p) => (isIntlId(p.id) ? countrySlot(pnIntlOf(p.id)!.countries[p.i], n) : -1))
+  if (slots[0] >= 0 && slots[0] === slots[1]) slots[1] = (slots[1] + 1) % n
+  const side = async (p: { id: string; i: number }, slot: number) => {
+    if (isIntlId(p.id)) { const c = await pnIntlTeam(p.id, p.i, slot, { load: pnLeague, rom, project, game: romGame! }); return { t: c.team, edit: c.edit, base: c.base, menu: undefined as number[] | undefined } }
+    const lg = await pnLeague(p.id), t = lg.teams[p.i]
+    return { t, edit: await edit(p.id, p.i, t), base: lg, menu: lg.menuPalettes[p.i] }
+  }
+  const [A, H] = await Promise.all([side(a, slots[0]), side(h, slots[1])])
+  const ta = A.t, th = H.t
+  const two: League = { ...H.base, name: 'Play Now', teams: [ta, th], pictures: new Map(), photos: new Map(),
+    menuPalettes: Object.fromEntries([[0, A.menu], [1, H.menu]].filter(([, v]) => v)) as Record<number, number[]> }
+  const edits = new Map([[0, A.edit], [1, H.edit]])
   // Score box logos are off (Sean 2026-11-27): letters, unless a team's look has its logo turned on.
   // Play Now's hacks: the start page's Settings › Play Now hacks (the recommended ones until changed).
   const league = { ...withTeamEdits(two, edits, false), snesHacks: playNowHacks(rom) }
   const maker = new SnesBannerMaker(rom, league)
   const tag = (i: number) => { const u = maker.url(i); return u ? `<img class="banner" src="${u}" alt="">` : esc(leagueTeamName(league.teams[i])) }
-  return { a, h, ta, th, league, tag, light: lightAtHome(seasonOf(h.id), h.id.startsWith('ncaa-')) }
+  return { a, h, ta, th, league, tag, light: isIntlId(h.id) ? true : lightAtHome(seasonOf(h.id), h.id.startsWith('ncaa-')) }
 }
 // Each side's banner, jersey (with < and >) and spider, as the pre-game picker shows them.
 let pnJersey: { away: () => number; home: () => number } | null = null
@@ -991,24 +1080,65 @@ const pnStartOptions = (): GameOptions => {
   return optionsOf(settings, MODERN_NHL_TIES)
 }
 function pnShowOptions() { $('pn-options').innerHTML = gameOptionsHtml(pnStartOptions(), null) }
-function openPlayNow() {
-  if (!romFile || romGame?.platform !== 'snes') { void tell('Play Now needs the SNES NHL 94 ROM: choose it under Your ROM first.'); return }
-  playNow = true
+// Play Now is the start page's Play Now tab (Sean 2026-12-21): it opens on a featured match-up, ready
+// to go (play-now-featured.ts), which Another match-up replaces; any two teams can still be picked.
+let pnFeatured = false
+async function pnShowFeatured() {
+  pnFeatured = true
+  $('pn-featured').textContent = ''
+  try {
+    await presetsChecked
+    const fe = await featuredMatchup(pnLeague, (id) => PRESETS.some((p) => p.id === id))
+    $<HTMLSelectElement>('pn-league').value = fe.league
+    pnFillSeasons(false)
+    await Promise.all((['away', 'home'] as const).map((k) => {
+      const side = document.querySelector<HTMLElement>(`[data-pn="${k}"]`)!
+      side.querySelector<HTMLSelectElement>('[data-pn-season]')!.value = fe[k].id
+      side.querySelector<HTMLSelectElement>('[data-pn-team]')!.dataset.want = fe[k].name
+      return pnFillTeams(side)
+    }))
+    $('pn-featured').textContent = fe.label
+    $('pn-featured').parentElement!.hidden = !fe.label
+  } catch (e) { pnFeatured = false; $('pn-featured').textContent = ''; $('pn-status').textContent = (e as Error).message }
+}
+function pnReady() {
   const sel = $<HTMLSelectElement>('pn-league')
   if (!$('pn-options').innerHTML) pnShowOptions()
-  if (!sel.options.length) { sel.innerHTML = Object.entries(pnLeagues()).filter(([, v]) => v.length).map(([k]) => `<option value="${k}">${k}</option>`).join(''); pnFillSeasons() }
-  for (const id of SCREENS) $(id).hidden = id !== 'playnow'
+  if (!sel.options.length) sel.innerHTML = [...Object.entries(pnLeagues()).filter(([, v]) => v.length).map(([k]) => k), PN_MENS, PN_JUNIORS].map((k) => `<option value="${esc(k)}">${esc(k)}</option>`).join('')
+  if (!romFile || romGame?.platform !== 'snes') { $('pn-status').textContent = 'Play Now needs the SNES NHL 94 ROM: choose it under Your ROM below.'; return false }
+  if ($('pn-status').textContent?.startsWith('Play Now needs')) $('pn-status').textContent = ''
+  if (!pnFeatured) void pnShowFeatured()
+  return true
+}
+function openPlayNow() {
+  screen('start')
+  showStartTab('playnow')
+  if (pnReady()) playNow = true
   window.scrollTo(0, 0)
 }
-$('play-now').addEventListener('click', openPlayNow)
-$('pn-league').addEventListener('change', pnFillSeasons)
+document.addEventListener('start-tab', (ev) => { if ((ev as CustomEvent<string>).detail === 'playnow' && !$('begin').hidden) pnReady() })
+$('pn-shuffle').addEventListener('click', () => { if (pnReady()) void pnShowFeatured() })
+// The match-up line goes as soon as the user picks a league, season or team of their own (Sean 2026-12-21).
+const pnClearFeatured = () => { $('pn-featured').textContent = ''; $('pn-featured').parentElement!.hidden = true }
+$('pn-league').addEventListener('change', () => { pnClearFeatured(); pnFillSeasons() })
 document.querySelectorAll<HTMLElement>('[data-pn]').forEach((side) => {
-  side.querySelector('[data-pn-season]')!.addEventListener('change', () => { const t = side.querySelector<HTMLSelectElement>('[data-pn-team]')!; t.dataset.want = t.selectedOptions[0]?.textContent ?? ''; void pnFillTeams(side) })
-  side.querySelector('[data-pn-team]')!.addEventListener('change', () => { void pnPanels() })
+  side.querySelector('[data-pn-season]')!.addEventListener('change', () => { pnClearFeatured(); const t = side.querySelector<HTMLSelectElement>('[data-pn-team]')!; t.dataset.want = t.selectedOptions[0]?.textContent ?? ''; void pnFillTeams(side) })
+  side.querySelector('[data-pn-team]')!.addEventListener('change', () => { pnClearFeatured(); void pnPanels() })
 })
-$('pn-back').addEventListener('click', () => { playNow = false; $('playnow').hidden = true; screen('start') })
-document.querySelectorAll<HTMLButtonElement>('[data-pn-go]').forEach((b) => b.addEventListener('click', () => void runPlayNow(Number(b.dataset.pnGo))))
+document.querySelectorAll<HTMLButtonElement>('[data-pn-go]').forEach((b) => b.addEventListener('click', () => { if (pnReady()) { playNow = true; void runPlayNow(Number(b.dataset.pnGo)) } }))
 
+// A Play Now game's result, for its box score (nothing is kept): each side's names by roster index,
+// as the game's memory has them (away is the league's team 0, home team 1).
+function pnResult(box: BoxScore, league: League, source: 'played' | 'watched', shootout: boolean): GameResult {
+  const t = (i: number) => league.teams[i] as unknown as { players: { name: string }[]; goalieNibbles: number[] }
+  const goalies = (i: number) => { const n = t(i).goalieNibbles; for (let k = 3; k >= 0; k--) if (n[k]) return k + 1; return 0 }
+  const overtime = !shootout && box.goals.some((x) => x.period >= 3)
+  return {
+    id: 0, source, home: { key: 'home', goals: box.home.goals }, away: { key: 'away', goals: box.away.goals }, overtime, ...(shootout ? { shootout } : {}),
+    rosters: { home: t(1).players.map((p) => p.name), away: t(0).players.map((p) => p.name), homeGoalies: goalies(1), awayGoalies: goalies(0) },
+    box,
+  }
+}
 async function runPlayNow(players: number) {
   const rom = romFile!.bytes
   const picked = readGameOptions($('pn-options'), pnStartOptions())
@@ -1021,7 +1151,7 @@ async function runPlayNow(players: number) {
     $('pn-status').textContent = ''
     screen('game')
     $('game-status').textContent = ''
-    const title = `${seasonOf(a.id)} ${leagueTeamName(ta)} at ${seasonOf(h.id)} ${leagueTeamName(th)}`
+    const title = `${pnSeasonLabel(a.id)} ${leagueTeamName(ta)} at ${pnSeasonLabel(h.id)} ${leagueTeamName(th)}`
     const base = { league, home: 1, away: 0, homeKey: th.names[1] || 'HOME', awayKey: ta.names[1] || 'AWAY', players, titleHtml: `${tag(0)}<span class="at">at</span>${tag(1)}`, lightAtHome: light, jerseys }
     const status = (s: string) => { $('game-status').textContent = s }
     // Tied after regulation: as the chosen overtime says.
@@ -1037,6 +1167,7 @@ async function runPlayNow(players: number) {
       so = ' (shootout)'
     }
     $('final-body').innerHTML = `<div class="box"><h2>Final${so}</h2><p class="pn-final">${tag(0)} <b>${box.away.goals}</b> - <b>${box.home.goals}</b> ${tag(1)}</p><p class="note">Play Now games aren't saved.</p></div>`
+      + boxScoreOf(pnResult(box, league, players ? 'played' : 'watched', !!so), { away: `${pnSeasonLabel(a.id)} ${leagueTeamName(ta)}`, home: `${pnSeasonLabel(h.id)} ${leagueTeamName(th)}`, when: 'Play Now' })
     screen('final')
   } catch (e) { console.error(e); $('pn-status').textContent = (e as Error).message; openPlayNow() }
 }
@@ -1048,14 +1179,14 @@ const appSettingsHost = {
   leagues: pnLeagues,
   openLooks: (id: string, files: LooksFile[]) => openLooks(id, files),
 }
+// Settings is the start page's Settings tab (Sean 2026-12-21): drawn each time the tab opens (after
+// screen('start'), which takes the controls back to the hub).
 function openAppSettings() {
-  if (document.fullscreenElement) void document.exitFullscreen()
-  for (const id of SCREENS) $(id).hidden = id !== 'app-settings'
-  renderAppSettings($('as-page'), appSettingsHost)
-  window.scrollTo(0, 0)
+  screen('start')
+  showStartTab('settings')
 }
-$('app-settings-open').addEventListener('click', openAppSettings)
-$('as-back').addEventListener('click', () => screen('start'))
+document.addEventListener('start-tab', (ev) => { if ((ev as CustomEvent<string>).detail === 'settings') renderAppSettings($('as-page'), appSettingsHost) })
+mountStartTabs()
 
 // Team Looks: a prepared season's teams with the looks a new season gives them (the set-up's own,
 // the default look for teams in another's place, the league file's logos, then the season's Team
@@ -1222,6 +1353,7 @@ async function runWjcGame(g: ScheduledGame, source: 'played' | 'watched') {
   await f.persist()
   const r = w.season.results[g.id]
   $('final-body').innerHTML = `<div class="box"><h2>Final${r.shootout ? ' (shootout)' : r.overtime ? ' (overtime)' : ''}</h2><p class="pn-final">${tag(0)} <b>${box.away.goals}</b> - <b>${box.home.goals}</b> ${tag(1)}</p><p class="note">${esc(round)}</p></div>`
+    + boxScoreHtml(f, r, { game: g, name: (k) => countryOf(k).name })
   screen('final')
 }
 
@@ -1281,6 +1413,7 @@ async function runIntlGame(t: Intl, g: ScheduledGame, source: 'played' | 'watche
   await f.persist()
   const r = t.season.results[g.id]
   $('final-body').innerHTML = `<div class="box"><h2>Final${r.shootout ? ' (shootout)' : r.overtime ? ' (overtime)' : ''}</h2><p class="pn-final">${tag(0)} <b>${box.away.goals}</b> - <b>${box.home.goals}</b> ${tag(1)}</p><p class="note">${esc(round)}</p></div>`
+    + boxScoreHtml(f, r, { game: g, name })
   screen('final')
 }
 

@@ -1276,3 +1276,89 @@ header.top h1.brand img { display: block; height: 72px; width: auto; image-rende
 /* International tournaments' knockout bracket: flags and names instead of banners (Sean 2026-12-15). */
 .bracket .sr .country { flex: 1; min-width: 0; overflow: hidden; text-overflow: clip; }
 .bracket .sr.note { justify-content: flex-end; font-size: 11px; color: var(--muted); gap: 6px; }
+
+/* Tournaments on the start page (Sean 2026-12-21, v1.1). */
+.start-tournaments { margin-top: 14px; }
+.start-tournaments .tour-pick { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.start-tournaments select { max-width: 320px; }
+#tour-continue { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+#tour-continue[hidden] { display: none; }
+/* Tournaments mode: the hub is the tournament alone. */
+/* Tournaments mode: the hub's tab strip shows only the Start menu button. */
+body.tournament-mode #hub-tabs > button:not(#to-start) { display: none; }
+body.tournament-mode #hub-tabs { justify-content: flex-end; }
+
+/* The start page's modes as tabs (Sean 2026-12-21): the tabs sit on a black strip above the box,
+   like the Franchise Mode menu, and only the open mode shows, alone in the middle. */
+#begin.start-tabbed:not([hidden]) { display: grid; gap: 0; grid-template-columns: minmax(0, 1fr); }
+#start-tabs { margin: 0; padding: 12px 18px 0; gap: 6px; display: flex; align-items: flex-end; flex-wrap: wrap;
+  background: var(--panel); border: 16px solid #000; border-width: 16px 16px 0; border-bottom: 2px solid rgba(255,255,255,.25); }
+#start-tabs button { border: 2px solid #000; border-bottom: none; padding: 7px 16px 6px; position: static; top: auto; }
+#start-tabs button.on, #start-tabs button.on:hover { background: #6d92db !important; color: #000 !important;
+  border-color: rgba(255,255,255,.25); margin-bottom: -2px; padding-bottom: 8px; }
+#begin.start-tabbed > .box { margin: 0; border-top-width: 0; }
+#begin.start-tabbed .start-modes { display: block; }
+#begin.start-tabbed .start-quick { display: block; }
+#begin.start-tabbed .start-mode, #begin.start-tabbed .start-franchise { padding: 8px 0; }
+.off-tab { display: none !important; }
+/* Inside a tab, its options (continue, or start something new) side by side (Sean 2026-12-21). */
+.start-options { display: flex; gap: 48px; justify-content: center; align-items: flex-start; flex-wrap: wrap; width: 100%; }
+.start-options > * { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.start-options > [hidden], .start-options > .start-or:empty { display: none !important; }
+.start-options > #continue-box { margin-bottom: 0; padding-top: 34px; }
+.start-options > #tour-continue { padding-top: 22px; }
+/* Play Now inside its tab (Sean 2026-12-21): the featured match-up's line, then the picker. */
+.pn-inline { width: 100%; }
+.pn-inline .pn-featured { display: flex; gap: 12px; align-items: center; justify-content: center; font-weight: 700; }
+.pn-inline .pn-featured button { margin: 0; }
+.pn-inline .pn-featured[hidden] { display: none; }
+/* The match-up line and League in the middle column, above "at" (Sean 2026-12-21). */
+.pn-inline .pn-at { opacity: 1; font-size: inherit; font-weight: inherit; padding-top: 8px; align-self: start; }
+.pn-inline .pn-at .pn-featured { margin: 0 0 4px; text-align: center; }
+.pn-inline .pn-at .pn-league { margin-bottom: 18px; }
+/* First visit: the ROM card alone, its line bigger, the file picker without its label (Sean 2026-12-21). */
+#rom-box.rom-first { text-align: center; padding: 28px 24px; }
+#rom-box.rom-first #rom-note { font-size: 1.15em; max-width: 640px; margin: 0 auto 14px; }
+#rom-box.rom-first .label-text { display: none; }
+#rom-box.rom-first .files { display: flex; justify-content: center; }
+/* Play Now's dropdowns: their text centred (Sean 2026-12-21). */
+.pn-inline select { text-align: center; text-align-last: center; }
+/* Settings inside its tab (Sean 2026-12-21): its own tabs and pages, left-aligned, full width. */
+#begin.start-tabbed .start-settings { margin-top: 0; align-items: stretch; text-align: left; }
+#begin.start-tabbed .start-settings #as-page { width: 100%; }
+/* Play Now's buttons under the spider chart (Sean 2026-12-21): Another match-up, then Play as away and
+   Play as home side by side, then Watch. */
+.pn-inline .pn-at .pn-buttons { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 10px; }
+.pn-inline .pn-at .pn-buttons button { margin: 0; white-space: nowrap; }
+.pn-inline .pn-at .pn-go-row { display: flex; gap: 8px; }
+.start-franchise .import-setup[hidden] { display: none; }
+/* Tournaments: Continue and Start a tournament side by side, their tops and buttons level (Sean 2026-12-21). */
+.start-tournaments .start-options { align-items: stretch; }
+.start-tournaments .start-options > * { justify-content: space-between; }
+.start-options > #tour-continue { padding-top: 0; }
+.start-tournaments #tour-continue-text { margin: 0; }
+.start-tournaments .tour-pick { margin: 0; }
+.start-tournaments #tour-note:empty { display: none; }
+
+/* Teams > Create a school: the menu of pre-built schools (teams-page.ts pickSchool). */
+.nt-import { display: grid; grid-template-columns: max-content 1fr; align-items: center; gap: 8px 14px; margin: 0 0 14px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+.school-dialog { box-sizing: border-box; max-width: 1080px; width: 94vw; }
+.sd-find { display: flex; flex-wrap: wrap; gap: 10px; position: sticky; top: -18px; z-index: 1; padding: 10px 0; background: #202020; }
+.sd-find input { flex: 1 1 240px; min-width: 0; box-sizing: border-box; height: 36px; font: inherit; color: var(--text); background: #0f0f0f; border: 1px solid var(--line); padding: 6px 10px; }
+.sd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+.sd-school { display: flex; align-items: center; gap: 12px; padding: 8px 10px; text-align: left; min-width: 0; color: var(--text); background: rgba(255, 255, 255, .07); border: 1px solid var(--line); }
+.sd-school:hover:enabled, .sd-school:focus-visible { color: #000; background: var(--button-hover); }
+.sd-school:hover:enabled .note, .sd-school:focus-visible .note { color: inherit; }
+.sd-school[hidden] { display: none; }
+.sd-school:disabled { opacity: .45; cursor: default; }
+.sd-school canvas { flex: none; aspect-ratio: auto; max-width: none; background: #fff; padding: 3px; }
+.sd-school > span { display: grid; gap: 2px; min-width: 0; font-size: 13px; }
+.school-dialog.rivals { max-width: 620px; }
+label.sd-school { cursor: pointer; }
+.school-dialog.setups { max-width: 760px; }
+.setup-card { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 12px 14px; margin: 0 0 8px; border: 1px solid var(--line); background: rgba(255, 255, 255, .07); }
+.setup-card > div { min-width: 0; font-size: 14px; }
+.setup-card p { margin: 4px 0; }
+.setup-card summary { cursor: pointer; }
+.setup-card > button { flex: none; }
+@media (max-width: 700px) { .nt-import { grid-template-columns: 1fr; justify-items: start; } }

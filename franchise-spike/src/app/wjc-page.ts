@@ -86,7 +86,7 @@ export class WjcPage {
     </div>`
     if (d.user && picked.includes(d.user)) html += await this.rosterBuilder(d.user)
     const ok = !dupes.length && d.groups.A.length === 5 && d.groups.B.length === 5 && this.rosterProblem() === ''
-    html += `<div class="box wjc-go"><button class="primary" id="wjc-start"${ok ? '' : ' disabled'}>Start the World Juniors</button><button id="wjc-skip">Skip this year's World Juniors</button></div>`
+    html += `<div class="box wjc-go"><button class="primary" id="wjc-start"${ok ? '' : ' disabled'}>Start the World Juniors</button>${this.f().tournament ? '' : '<button id="wjc-skip">Skip this year\'s World Juniors</button>'}</div>`
     this.el.innerHTML = html
     const where = (k: string) => (d.groups.A.includes(k) ? 'A' : d.groups.B.includes(k) ? 'B' : 'out') as 'A' | 'B' | 'out'
     const listOf = (l: 'A' | 'B' | 'out') => (l === 'out' ? null : d.groups[l])
@@ -128,7 +128,7 @@ export class WjcPage {
     this.el.querySelector('#wjc-default')?.addEventListener('click', () => { d.roster = null; void this.setup() })
     this.el.querySelectorAll<HTMLButtonElement>('[data-role]').forEach((x) => x.addEventListener('click', () => { d.role = x.dataset.role as 'F'; void this.setup() }))
     $('wjc-start').addEventListener('click', () => void this.start())
-    $('wjc-skip').addEventListener('click', async () => {
+    this.el.querySelector('#wjc-skip')?.addEventListener('click', async () => {
       if (!await ask('Skip this year\'s World Juniors? Nobody leaves for it and there are no games.', 'Skip it')) return
       f.save.wjc = { ends: f.wjcEnds, status: 'skipped', groups: d.groups, user: null, rosters: {}, schedule: { games: [], teams: {} } as never, season: { results: {} } as never, rounds: {} }
       this.draft = null; await this.act.save(); this.act.clubView()

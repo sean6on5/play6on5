@@ -245,17 +245,28 @@ const CONFERENCE_DEFAULTS: Record<string, Omit<CollegeConference, 'name'>> = {
 }
 
 export function conferenceDefaults(name: string, teams: number): CollegeConference {
-  const d = CONFERENCE_DEFAULTS[name]
-  if (d) {
-    // Fewer or more teams than the real conference: the same games, within reach.
-    const opp = Math.max(0, teams - 1)
-    let games = opp === 0 ? 0 : Math.min(Math.max(d.games, opp * d.fewest), opp * d.most)
-    // Series with an odd number of teams: each team's extra series must be even in number to
-    // share out evenly.
-    if (teams % 2 === 1 && d.style !== 'none' && d.most - d.fewest >= 2 && ((games - opp * d.fewest) / 2) % 2 === 1) games -= 2
-    return { name, ...d, games }
-  }
-  return { name, games: Math.min(24, 2 * Math.max(0, teams - 1)), fewest: 2, most: 2, style: 'none' }
+  const d = CONFERENCE_DEFAULTS[name] ?? { games: 2 * Math.min(12, Math.max(0, teams - 1)), fewest: 2, most: 2, style: 'none' as const }
+  return { name, ...inReach(d, teams) }
+}
+// Fewer or more teams than the conference had: the same games, within reach.
+function inReach(d: Omit<CollegeConference, 'name' | 'tournament'>, teams: number): Omit<CollegeConference, 'name' | 'tournament'> {
+  const opp = Math.max(0, teams - 1)
+  let { fewest, most, style } = d
+  // Too many opponents to play them all that often (over 30 games): fewer games against each.
+  if (opp * fewest > 30) { fewest = opp * 2 <= 30 ? 2 : 1; if (fewest === 1) { most = Math.max(2, most); style = 'none' } }
+  let games = opp === 0 ? 0 : Math.min(Math.max(d.games, opp * fewest), opp * most)
+  // Series with an odd number of teams: each team's extra series must be even in number to
+  // share out evenly.
+  if (teams % 2 === 1 && style !== 'none' && most - fewest >= 2 && ((games - opp * fewest) / 2) % 2 === 1) games -= 2
+  return { games, fewest, most, style }
+}
+// A conference that had `was` teams and has `teams` now: its starting rules for the new number if it
+// still had those, else its own, within reach.
+export function fitConference(c: CollegeConference, was: number, teams: number): CollegeConference {
+  if (was === teams) return c
+  const d = conferenceDefaults(c.name, was)
+  const untouched = d.games === c.games && d.fewest === c.fewest && d.most === c.most && d.style === c.style
+  return untouched ? { ...c, ...conferenceDefaults(c.name, teams) } : { ...c, ...inReach(c, teams) }
 }
 
 export function defaultCollegeRules(structure: LeagueStructure, refs: LeagueTeamRef[]): CollegeRules {

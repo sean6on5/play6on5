@@ -20,6 +20,7 @@ import { intlLeadersHtml, intlRecapHtml, drawIntlPhotos, type IntlStatsCtx } fro
 import { renderLines, countrySeason, type LinesSource } from './lines-editor'
 import type { Team } from '../../../NOSE4Web Source/src/core/team'
 import { intlPoolFor } from './intl-pool'
+import { realRoster, matchNames } from '../franchise/intl-rosters'
 import { esc, dateLong, dateShort, table, sourceLabel, boxScoreHtml } from './views'
 
 export interface IntlActions {
@@ -56,10 +57,16 @@ export function formatWords(e: IntlEvent): string {
   return `${ko[e.format]} A group game tied after regulation: ${describeTied(e.tied)}. Every knockout game goes to overtime until somebody scores.`
 }
 
+type RosterMode = 'original' | 'best' | 'custom'
+
 export class IntlPage {
   tab: 'today' | 'groups' | 'bracket' | 'schedule' | 'stats' | 'rosters' | 'lines' = 'today'
-  private draft: { id: string; event: IntlEvent; user: string; roster: Set<number> | null; sort: string; role: 'F' | 'D' | 'G' } | null = null
+  // The roster (Sean 2026-12-21): the real one (a historic tournament's), the best available, or the
+  // user's own pick; the other countries' real ones or the best available.
+  private draft: { id: string; event: IntlEvent; user: string; roster: Set<number> | null; sort: string; role: 'F' | 'D' | 'G'; mode: RosterMode; others: 'original' | 'best' } | null = null
   private eligibleCache: { key: string; list: WjcPlayer[] } | null = null
+  private everyoneCache: { key: string; list: WjcPlayer[] } | null = null
+  private originalCache = new Map<string, { players: WjcPlayer[]; missing: string[] }>()
   private rosterView = ''
   private linesView = ''
   constructor(private el: HTMLElement, private f: () => Franchise, private game: GameConfig, private act: IntlActions) {}
@@ -76,23 +83,75 @@ export class IntlPage {
   private async eligible(e: IntlEvent, code: string): Promise<WjcPlayer[]> {
     const key = `${e.id}:${code}`
     if (this.eligibleCache?.key === key) return this.eligibleCache.list
-    const f = this.f()
+    // (The same player objects as everyone()'s, so a real roster's players are found in the list.)
+    const list = (await this.everyone(e)).filter((p) => (!e.nhlOnly?.includes(code) || p.club) && isEligibleFor(p, code))
+    // The real roster's players too, whatever FHM's nationality says (Italy's Canadians, say).
+    const orig = (await this.original(e, code))?.players ?? []
+    for (const p of orig) if (!list.includes(p)) list.push(p)
+    this.eligibleCache = { key, list }
+    return list
+  }
+
+  // Everyone in the season: the league's players (with their clubs) and the whole international pool.
+  private async everyone(e: IntlEvent): Promise<WjcPlayer[]> {
+    const f = this.f(), key = `${e.id}:${f.structure.season}`
+    if (this.everyoneCache?.key === key) return this.everyoneCache.list
     const league: WjcPlayer[] = []
     for (const r of f.refs) {
       const t = f.team(r.key), roles = rolesOf(t)
       t.players.forEach((p, i) => league.push({ ...(p as WjcPlayer), role: roles[i], club: r.key }))
     }
     const ids = new Set(league.map((p) => p.bio?.fhmId).filter((x) => x !== undefined)), names = new Set(league.map((p) => p.name))
-    const pool = e.nhlOnly?.includes(code) ? [] : (await intlPoolFor(f.structure.season)).filter((p) => !ids.has(p.bio?.fhmId as number) && !names.has(p.name))
-    const list = [...league, ...pool].filter((p) => isEligibleFor(p, code))
-    this.eligibleCache = { key, list }
+    const pool = (await intlPoolFor(f.structure.season)).filter((p) => !ids.has(p.bio?.fhmId as number) && !names.has(p.name))
+    const list = [...league, ...pool]
+    this.everyoneCache = { key, list }
     return list
+  }
+
+  // A country's real roster for a historic tournament (intl-rosters.ts), as this season's players:
+  // those found, and the names that aren't in the season (null: it has no real roster).
+  private async original(e: IntlEvent, code: string): Promise<{ players: WjcPlayer[]; missing: string[] } | null> {
+    const r = realRoster(e.id, code)
+    if (!r) return null
+    const key = `${e.id}:${code}`, known = this.originalCache.get(key)
+    if (known) return known
+    const names = [...r.G, ...r.D, ...r.F]
+    const people = e.nhlOnly?.includes(code) ? (await this.everyone(e)).filter((p) => p.club) : await this.everyone(e)
+    const found = matchNames(names, people, (p) => isEligibleFor(p, code))
+    const got = { players: found.filter((p): p is WjcPlayer => !!p), missing: names.filter((_, i) => !found[i]) }
+    this.originalCache.set(key, got)
+    return got
+  }
+
+  // The real roster made playable: its players (at most 4 goalies, 15 forwards and 15 defencemen, 26
+  // in all: the best by overall kept), then the best available for any place it's short of (12
+  // forwards, 7 defencemen, 3 goalies).
+  private async originalRoster(e: IntlEvent, code: string): Promise<WjcPlayer[] | null> {
+    const got = await this.original(e, code)
+    if (!got) return null
+    const ovr = (p: WjcPlayer) => overallOfPlayer(p, this.game)
+    const most = { G: GOALIES_MOST, F: SKATER_GROUP_MOST, D: SKATER_GROUP_MOST }, least = { F: 12, D: 7, G: 3 }
+    let out: WjcPlayer[] = []
+    for (const role of ['G', 'D', 'F'] as const) out.push(...got.players.filter((p) => p.role === role).sort((a, b) => ovr(b) - ovr(a)).slice(0, most[role]))
+    while (out.length > ROSTER_MOST) {
+      // Over the limit: the lowest rated from the biggest group beyond its least.
+      const role = (['F', 'D', 'G'] as const).filter((r) => out.filter((p) => p.role === r).length > least[r]).sort((a, b) => out.filter((p) => p.role === b).length - out.filter((p) => p.role === a).length)[0]
+      if (!role) break
+      const worst = out.filter((p) => p.role === role).sort((a, b) => ovr(a) - ovr(b))[0]
+      out = out.filter((p) => p !== worst)
+    }
+    const pool = (await this.eligible(e, code)).filter((p) => !out.includes(p)).sort((a, b) => ovr(b) - ovr(a))
+    for (const role of ['G', 'D', 'F'] as const) {
+      let n = out.filter((p) => p.role === role).length
+      for (const p of pool) { if (n >= least[role] || out.length >= ROSTER_MOST) break; if (p.role === role) { out.push(p); n++ } }
+    }
+    return out
   }
 
   // ------------------------------------------------------------------ the set-up
   private async setup(planned: IntlEvent) {
     const f = this.f()
-    if (this.draft?.id !== planned.id) this.draft = { id: planned.id, event: structuredClone(planned), user: '', roster: null, sort: 'ovr', role: 'F' }
+    if (this.draft?.id !== planned.id) this.draft = { id: planned.id, event: structuredClone(planned), user: '', roster: null, sort: 'ovr', role: 'F', mode: 'original', others: 'original' }
     // A past tournament starts as it was, and can be changed too (Sean 2026-12-15).
     const d = this.draft, e = d.event, custom = true
     const asItWas = e.real && JSON.stringify([e.format, e.groups]) === JSON.stringify([planned.format, planned.groups])
@@ -104,6 +163,7 @@ export class IntlPage {
     const out = nationsIn(e.year).filter((n) => !picked.includes(n.code))
     const groupCol = (gi: number) => `<div class="wjc-group"><h3>${esc(e.groupNames[gi])} <span class="note">${e.groups[gi].length}${custom ? ` of ${sizes[gi]}` : ''}</span></h3><div class="wjc-list" data-list="${gi}">${e.groups[gi].map(chip).join('')}</div></div>`
     const when = eventDays(e)
+    const anyReal = picked.some((k) => !!realRoster(e.id, k))
     let html = `<div class="box"><h2>${esc(e.name)}</h2>
       <p class="note">${dateLong(when[0])} to ${dateLong(when.at(-1)!)}.${e.slot === 'mid' ? ` The NHL stops from ${dateLong(e.breakFrom)}.` : ' Before the NHL season starts.'} ${e.real ? (asItWas ? 'As it was played: its countries and format. You can change them.' : 'Changed from how it was played.') : 'You can change its countries and format.'}</p>
       <label>Format <select id="intl-format">${FORMATS.filter((x) => x.customizable || x.key === e.format || x.key === planned.format).map((x) => `<option value="${x.key}"${x.key === e.format ? ' selected' : ''}>${esc(x.key === planned.format && e.real ? `${x.label} (as it was)` : x.label)}</option>`).join('')}</select></label>
@@ -114,10 +174,11 @@ export class IntlPage {
       ${dupes.length ? `<p class="warn">${esc(nationName(dupes[0], e.year))} is in twice.</p>` : ''}
       ${!sizesOk ? `<p class="warn">This format needs groups of ${sizes.join(', ')}.</p>` : ''}
       <label class="wjc-manage">Manage <select id="intl-user"><option value="">No country (the computer picks every roster)</option>${[...new Set(picked)].map((k) => `<option value="${k}"${k === d.user ? ' selected' : ''}>${esc(nationName(k, e.year))}</option>`).join('')}</select></label>
+      ${anyReal ? `<label class="wjc-manage">${d.user ? 'Other countries\' rosters' : 'Rosters'} <select id="intl-others"><option value="original"${d.others === 'original' ? ' selected' : ''}>As they were (the real ones)</option><option value="best"${d.others === 'best' ? ' selected' : ''}>The best available</option></select></label>` : ''}
     </div>`
     if (d.user && picked.includes(d.user)) html += await this.rosterBuilder(e, d.user)
     const ok = !dupes.length && sizesOk && this.rosterProblem() === ''
-    html += `<div class="box wjc-go"><button class="primary" id="intl-start"${ok ? '' : ' disabled'}>Start the ${esc(e.short)}</button><button id="intl-skip">Skip it</button></div>`
+    html += `<div class="box wjc-go"><button class="primary" id="intl-start"${ok ? '' : ' disabled'}>Start the ${esc(e.short)}</button>${f.tournament ? '' : '<button id="intl-skip">Skip it</button>'}</div>`
     this.el.innerHTML = html
     if (custom) this.dragAndDrop(e)
     $<HTMLSelectElement>('intl-format')?.addEventListener('change', (ev) => {
@@ -133,13 +194,15 @@ export class IntlPage {
     this.el.querySelector('#intl-as-it-was')?.addEventListener('click', () => { d.event = structuredClone(planned); if (d.user && !d.event.groups.flat().includes(d.user)) { d.user = ''; d.roster = null } void this.setup(planned) })
     $<HTMLSelectElement>('intl-user').addEventListener('change', (ev) => { d.user = (ev.target as HTMLSelectElement).value; d.roster = null; void this.setup(planned) })
     this.el.querySelectorAll<HTMLInputElement>('input[data-pick]').forEach((c) => c.addEventListener('change', () => {
-      const k = Number(c.dataset.pick); if (c.checked) d.roster!.add(k); else d.roster!.delete(k); void this.setup(planned)
+      const k = Number(c.dataset.pick); if (c.checked) d.roster!.add(k); else d.roster!.delete(k); d.mode = 'custom'; void this.setup(planned)
     }))
     this.el.querySelectorAll<HTMLElement>('[data-sort]').forEach((h) => h.addEventListener('click', () => { d.sort = h.dataset.sort!; void this.setup(planned) }))
-    this.el.querySelector('#intl-default')?.addEventListener('click', () => { d.roster = null; void this.setup(planned) })
+    this.el.querySelector('#intl-default')?.addEventListener('click', () => { d.roster = null; d.mode = 'best'; void this.setup(planned) })
     this.el.querySelectorAll<HTMLButtonElement>('[data-role]').forEach((x) => x.addEventListener('click', () => { d.role = x.dataset.role as 'F'; void this.setup(planned) }))
     $('intl-start').addEventListener('click', () => void this.start())
-    $('intl-skip').addEventListener('click', async () => {
+    this.el.querySelector<HTMLSelectElement>('#intl-others')?.addEventListener('change', (ev) => { d.others = (ev.target as HTMLSelectElement).value as 'original'; void this.setup(planned) })
+    this.el.querySelector<HTMLSelectElement>('#intl-mode')?.addEventListener('change', (ev) => { d.mode = (ev.target as HTMLSelectElement).value as RosterMode; d.roster = null; void this.setup(planned) })
+    this.el.querySelector('#intl-skip')?.addEventListener('click', async () => {
       if (!await ask(`Skip the ${e.name}? Nobody leaves for it and there are no games.`, 'Skip it')) return
       const t = makeIntl(e, null, {}, 0)
       t.status = 'skipped'; t.schedule.games = []
@@ -202,7 +265,12 @@ export class IntlPage {
 
   private async rosterBuilder(e: IntlEvent, code: string): Promise<string> {
     const d = this.draft!, list = await this.eligible(e, code)
-    if (!d.roster) { const def = new Set(defaultRoster(list, this.game)); d.roster = new Set(list.map((p, i) => (def.has(p) ? i : -1)).filter((i) => i >= 0)) }
+    const real = await this.original(e, code)
+    if (d.mode === 'original' && !real) d.mode = 'best'
+    if (!d.roster) {
+      const def = new Set(d.mode === 'original' ? (await this.originalRoster(e, code))! : defaultRoster(list, this.game))
+      d.roster = new Set(list.map((p, i) => (def.has(p) ? i : -1)).filter((i) => i >= 0))
+    }
     const ovr = (p: WjcPlayer) => overallOfPlayer(p, this.game), pos = (p: WjcPlayer) => (p.role === 'G' ? 'G' : (p.bio?.position as string) ?? p.pref ?? p.role)
     const TOP = { F: 30, D: 20, G: 10 }
     const best = new Set(list.map((_, i) => i).filter((i) => list[i].role === d.role).sort((a, b) => ovr(list[b]) - ovr(list[a])).slice(0, TOP[d.role]))
@@ -219,9 +287,13 @@ export class IntlPage {
     for (const p of chosen) n[p.role]++
     const problem = this.rosterProblem()
     const head = (label: string, key: string) => `<span data-sort="${key}" class="sortable${d.sort === key ? ' on' : ''}">${label}</span>`
+    const modes: [RosterMode, string][] = [...(real ? [['original', `As it was: the real ${e.year} roster`] as [RosterMode, string]] : []), ['best', 'The best available'], ['custom', 'Your own pick (tick the players below)']]
+    const missing = d.mode === 'original' && real?.missing.length ? `<p class="note">Not in the ${esc(this.f().structure.season)} players: ${real.missing.map(esc).join(', ')}. Their places went to the best available.</p>` : ''
     return `<div class="box"><h2><span class="country">${flag(code)}${esc(nationName(code, e.year))}</span> roster</h2>
-      <p class="note">The default: the best 2 left wings, centres and right wings, the next 6 forwards, the best 2 left and right defencemen, the next 3 and the best 3 goalies, by overall, from the NHL and beyond it${e.nhlOnly?.includes(code) ? ' (NHL players only, as it was)' : ''}. A country without enough players gets made-up depth players. NHL players miss their club's games while ${esc(nationName(code, e.year))} is playing.</p>
-      <p><b>${chosen.length}</b> players: ${n.F} forwards, ${n.D} defencemen, ${n.G} goalies. ${problem ? `<span class="warn">${problem}</span>` : ''} <button id="intl-default">Back to the default</button></p>
+      <label class="wjc-manage">Roster <select id="intl-mode">${modes.map(([k, label]) => `<option value="${k}"${d.mode === k ? ' selected' : ''}>${esc(label)}</option>`).join('')}</select></label>
+      ${d.mode === 'original' ? `<p class="note">The players ${esc(nationName(code, e.year))} took to the ${esc(e.name)}, as they were rated that season. Tick or untick players to change it.</p>${missing}` : ''}
+      <p class="note">The best available: the best 2 left wings, centres and right wings, the next 6 forwards, the best 2 left and right defencemen, the next 3 and the best 3 goalies, by overall, from the NHL and beyond it${e.nhlOnly?.includes(code) ? ' (NHL players only, as it was)' : ''}. A country without enough players gets made-up depth players. NHL players miss their club's games while ${esc(nationName(code, e.year))} is playing.</p>
+      <p><b>${chosen.length}</b> players: ${n.F} forwards, ${n.D} defencemen, ${n.G} goalies. ${problem ? `<span class="warn">${problem}</span>` : ''} <button id="intl-default">Back to the best available</button></p>
       <div class="toggle wjc-roles">${(['F', 'D', 'G'] as const).map((r) => `<button data-role="${r}"${d.role === r ? ' class="on"' : ''}>${{ F: `Forwards (${n.F})`, D: `Defencemen (${n.D})`, G: `Goalies (${n.G})` }[r]}</button>`).join('')}</div>
       ${table(['', head('Pos', 'pos'), head('Player', 'name'), head('Born', 'born'), head('Plays for', 'club'), head('Ovr', 'ovr')],
         order.map((i) => { const p = list[i]; return [`<input type="checkbox" data-pick="${i}"${d.roster!.has(i) ? ' checked' : ''}>`, pos(p), esc(p.name), esc(String(p.bio?.born ?? '').slice(0, 4)), esc(this.clubOf(p)), `<b>${ovr(p)}</b>`] }),
@@ -234,7 +306,8 @@ export class IntlPage {
     const rosters: Record<string, WjcPlayer[]> = {}
     for (const code of e.groups.flat()) {
       const list = await this.eligible(e, code)
-      rosters[code] = code === d.user && d.roster ? [...d.roster].map((i) => list[i]) : defaultRoster(list, this.game)
+      const real = code !== d.user && d.others === 'original' ? await this.originalRoster(e, code) : null
+      rosters[code] = code === d.user && d.roster ? [...d.roster].map((i) => list[i]) : real ?? defaultRoster(list, this.game)
       rosters[code] = rosters[code].map((p) => ({ ...p, bio: p.bio ? { fhmId: p.bio.fhmId, born: p.bio.born, nationality: p.bio.nationality, position: p.bio.position, team: p.bio.team, league: p.bio.league, first: p.bio.first, last: p.bio.last, shoots: p.bio.shoots, height: p.bio.height, weight: p.bio.weight } : undefined }))
     }
     // A country short of players (a small one in an early season): made-up depth players, a minor
@@ -247,7 +320,7 @@ export class IntlPage {
     const t = makeIntl(e, d.user || null, rosters, (f.season.seed ^ 0x1c5e) >>> 0)
     this.store(t)
     f.layIntlTeams(this.game)
-    this.draft = null; this.eligibleCache = null
+    this.draft = null; this.eligibleCache = null; this.everyoneCache = null; this.originalCache.clear()
     await this.act.save()
     this.tab = 'today'
     this.act.refresh()
