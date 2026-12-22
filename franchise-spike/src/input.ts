@@ -14,8 +14,11 @@ const MASK: Record<Action, number> = {
   SELECT: SNES_PAD.SELECT, START: SNES_PAD.START,
 }
 
-// A gamepad input: a button by its index, or a stick axis pushed one way.
-export type PadInput = { button: number } | { axis: number; dir: 1 | -1 }
+// A gamepad input: a button by its index, a stick axis pushed one way, or a d-pad direction. The
+// d-pad has its own kind because some controllers send it as buttons 12-15 and others as a hat (below).
+export type DpadWay = 'UP' | 'DOWN' | 'LEFT' | 'RIGHT'
+export type PadInput = { button: number } | { axis: number; dir: 1 | -1 } | { dpad: DpadWay }
+export const DPAD_BUTTONS: Record<DpadWay, number> = { UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15 }
 
 export interface PlayerControls {
   keys: Record<Action, string[]>        // KeyboardEvent.code values
@@ -36,8 +39,8 @@ export interface Controls {
 // Default, as RetroArch lays out the SNES pad, by position: bottom B, right A, left Y, top X
 // (Xbox A/B/X/Y, PlayStation Cross/Circle/Square/Triangle), shoulders L and R.
 const DEFAULT_PAD = (): Record<Action, PadInput[]> => ({
-  UP: [{ button: 12 }, { axis: 1, dir: -1 }], DOWN: [{ button: 13 }, { axis: 1, dir: 1 }],
-  LEFT: [{ button: 14 }, { axis: 0, dir: -1 }], RIGHT: [{ button: 15 }, { axis: 0, dir: 1 }],
+  UP: [{ dpad: 'UP' }, { axis: 1, dir: -1 }], DOWN: [{ dpad: 'DOWN' }, { axis: 1, dir: 1 }],
+  LEFT: [{ dpad: 'LEFT' }, { axis: 0, dir: -1 }], RIGHT: [{ dpad: 'RIGHT' }, { axis: 0, dir: 1 }],
   B: [{ button: 0 }], A: [{ button: 1 }], Y: [{ button: 2 }], X: [{ button: 3 }],
   L: [{ button: 4 }], R: [{ button: 5 }], SELECT: [{ button: 8 }], START: [{ button: 9 }],
 })
@@ -70,7 +73,12 @@ function load(): Controls {
       return {
         players: d.players.map((dp, i) => {
           const p = saved.players?.[i]
-          return { keys: { ...dp.keys, ...p?.keys }, pad: { ...dp.pad, ...p?.pad }, padId: p?.padId ?? null }
+          const pad = { ...dp.pad, ...p?.pad }
+          // Older saves have the d-pad directions as buttons 12-15.
+          for (const w of Object.keys(DPAD_BUTTONS) as DpadWay[]) {
+            pad[w] = pad[w].map((x) => ('button' in x && x.button === DPAD_BUTTONS[w] ? { dpad: w } : x))
+          }
+          return { keys: { ...dp.keys, ...p?.keys }, pad, padId: p?.padId ?? null }
         }) as Controls['players'],
         ...(typeof saved.deadzone === 'number' ? { deadzone: saved.deadzone } : {}),
       }
@@ -103,7 +111,59 @@ export function setCapturing(on: boolean) { capturing = on; if (on) down.clear()
 
 // -------------------------------------------------------------------- gamepads
 export function connectedPads(): Gamepad[] {
-  return (navigator.getGamepads?.() ?? []).filter((g): g is Gamepad => !!g && g.connected)
+  const pads = (navigator.getGamepads?.() ?? []).filter((g): g is Gamepad => !!g && g.connected)
+  pads.forEach(findHat)
+  return pads
+}
+
+// A hat: a whole d-pad sent as one axis, as browsers do for controllers they have no layout for (an
+// 8BitDo SN30 Pro in D-input mode). Up is -1, then clockwise in steps of 2/7 to up-left at 1; let go,
+// it sits past 1 (9/7 or more), where no stick can. That resting value is how one is known.
+const hats = new Map<string, number>()   // gamepad id -> its hat's axis
+const HAT_REST = 1.05
+
+function findHat(gp: Gamepad): void {
+  if (gp.mapping === 'standard' || hats.has(gp.id)) return
+  const axis = gp.axes.findIndex((v) => v > HAT_REST)
+  if (axis < 0) return
+  hats.set(gp.id, axis)
+  repairHatBindings(axis)
+}
+
+export const isHatAxis = (gp: Gamepad, axis: number): boolean => hats.get(gp.id) === axis
+
+export function dpadHeld(gp: Gamepad, way: DpadWay): boolean {
+  const axis = hats.get(gp.id)
+  if (axis === undefined) return !!gp.buttons[DPAD_BUTTONS[way]]?.pressed
+  const v = gp.axes[axis] ?? HAT_REST + 1
+  if (Math.abs(v) > HAT_REST) return false
+  const at = Math.round((v + 1) * 3.5)   // 0 up, 2 right, 4 down, 6 left, odd the diagonals
+  const from = { UP: 0, RIGHT: 2, DOWN: 4, LEFT: 6 }[way]
+  return [0, 1, 7].includes((at - from + 8) % 8)
+}
+
+// Rebinding used to save a hat as if it were a stick, so its resting value held a direction down
+// (Sean 2026-12-22). Put those bindings back to what they were meant to be.
+function repairHatBindings(axis: number): void {
+  const onHat = (x: PadInput) => 'axis' in x && x.axis === axis
+  if (!controls.players.some((p) => ACTIONS.some((a) => p.pad[a].some(onHat)))) return
+  const defaults = DEFAULT_PAD()
+  saveControls({
+    ...controls,
+    players: controls.players.map((p) => {
+      if (!ACTIONS.some((a) => p.pad[a].some(onHat))) return p
+      const pad = { ...p.pad }
+      for (const a of ACTIONS) {
+        if (!pad[a].some(onHat)) continue
+        const kept = pad[a].filter((x) => !onHat(x))
+        // A direction gets its d-pad and stick back; anything else its default, if that was all it had.
+        pad[a] = a in DPAD_BUTTONS
+          ? [...defaults[a].filter((d) => 'dpad' in d || !kept.some((x) => 'axis' in x)), ...kept.filter((x) => !('dpad' in x))]
+          : kept.length ? kept : defaults[a]
+      }
+      return { ...p, pad }
+    }) as Controls['players'],
+  })
 }
 
 // The gamepad each player uses: the one picked by id, if connected; otherwise (automatic) player N
@@ -125,9 +185,12 @@ export function padsForPlayers(): [Gamepad | null, Gamepad | null] {
 }
 
 export const padInputActive = (gp: Gamepad, inp: PadInput): boolean =>
-  'button' in inp ? !!gp.buttons[inp.button]?.pressed : (gp.axes[inp.axis] ?? 0) * inp.dir > (controls.deadzone ?? AXIS_THRESHOLD)
+  'dpad' in inp ? dpadHeld(gp, inp.dpad)
+  : 'button' in inp ? !!gp.buttons[inp.button]?.pressed
+  : !isHatAxis(gp, inp.axis) && (gp.axes[inp.axis] ?? 0) * inp.dir > (controls.deadzone ?? AXIS_THRESHOLD)
 
 export function describePadInput(inp: PadInput): string {
+  if ('dpad' in inp) return `D-pad ${inp.dpad.toLowerCase()}`
   if ('axis' in inp) {
     const stick = inp.axis < 2 ? 'Left stick' : inp.axis < 4 ? 'Right stick' : `Axis ${inp.axis}`
     const way = inp.axis % 2 === 0 ? (inp.dir < 0 ? 'left' : 'right') : (inp.dir < 0 ? 'up' : 'down')

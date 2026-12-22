@@ -2,7 +2,7 @@
 // pick which gamepad each player uses, and see presses live.
 import {
   ACTIONS, ACTION_LABELS, AXIS_THRESHOLD, DEFAULT_CONTROLS, controls, saveControls, setCapturing, connectedPads, padsForPlayers,
-  actionsHeld, describeKey, describePadInput, padInputActive, type Action, type PadInput, type Controls,
+  actionsHeld, describeKey, describePadInput, padInputActive, isHatAxis, dpadHeld, DPAD_BUTTONS, type Action, type DpadWay, type PadInput, type Controls,
 } from './input'
 
 const DIRECTIONS: Action[] = ['UP', 'DOWN', 'LEFT', 'RIGHT']
@@ -107,7 +107,7 @@ function calibrate() {
   let most = 0
   const until = performance.now() + 1200
   const sample = () => {
-    for (const gp of connectedPads()) for (const v of gp.axes.slice(0, 4)) most = Math.max(most, Math.abs(v))
+    for (const gp of connectedPads()) gp.axes.slice(0, 4).forEach((v, n) => { if (!isHatAxis(gp, n)) most = Math.max(most, Math.abs(v)) })
     if (performance.now() < until) { requestAnimationFrame(sample); return }
     // The furthest any stick sat at rest, plus room to spare; never so small a breath moves a player.
     const dz = Math.min(0.9, Math.max(0.2, Math.ceil((most + 0.15) * 20) / 20))
@@ -165,8 +165,12 @@ function startCapture(player: 0 | 1, action: Action, kind: 'key' | 'pad', button
   const startHeld = new Set<string>()
   const scan = (gp: Gamepad): PadInput[] => {
     const out: PadInput[] = []
-    gp.buttons.forEach((b, n) => { if (b.pressed) out.push({ button: n }) })
-    gp.axes.forEach((v, n) => { if (Math.abs(v) > 0.6) out.push({ axis: n, dir: v < 0 ? -1 : 1 }) })
+    const ways = Object.keys(DPAD_BUTTONS) as DpadWay[]
+    for (const w of ways) if (dpadHeld(gp, w)) out.push({ dpad: w })
+    // With no hat, buttons 12-15 are the d-pad and are in already.
+    const hat = gp.axes.some((_, n) => isHatAxis(gp, n))
+    gp.buttons.forEach((b, n) => { if (b.pressed && (hat || !ways.some((w) => DPAD_BUTTONS[w] === n))) out.push({ button: n }) })
+    gp.axes.forEach((v, n) => { if (Math.abs(v) > 0.6 && !isHatAxis(gp, n)) out.push({ axis: n, dir: v < 0 ? -1 : 1 }) })
     return out
   }
   const g0 = pad()
