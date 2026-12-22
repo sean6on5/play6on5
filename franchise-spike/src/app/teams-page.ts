@@ -338,7 +338,7 @@ async function pickSetup(f: Franchise): Promise<SetupPlan | null> {
     const lines = [
       p.add.length ? `Adds ${count(p.add.length)}` : '', p.move.length ? `Moves ${count(p.move.length)}` : '',
       p.created.length ? `New: ${p.created.join(', ')}` : '', p.emptied.length ? `Removed (no schools left): ${p.emptied.join(', ')}` : '',
-      ...Object.entries(p.setup.conferences).map(([c, x]) => `${c}: ${[x.prestige ? `prestige ${x.prestige}` : '', x.playoffs ? `${x.playoffs === c ? 'its own' : x.playoffs} playoff format${x.allTeams ? ' with every team in it' : ''}` : ''].filter(Boolean).join(', ')}`),
+      ...Object.entries(p.setup.conferences).map(([c, x]) => `${c}: ${[x.prestige ? `prestige ${x.prestige}` : '', x.playoffs ? `${x.playoffs === c ? 'its own' : x.playoffs} playoff format${x.teams === 'all' ? ' with every team in it' : x.teams ? ` for the top ${x.teams} teams` : ''}` : ''].filter(Boolean).join(', ')}`),
       p.missing.length ? `Not found, left out: ${p.missing.join(', ')}` : '',
     ].filter(Boolean)
     const to = [...new Set([...p.add, ...p.move].map((x) => x.to))].sort()

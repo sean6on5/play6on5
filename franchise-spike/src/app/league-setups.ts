@@ -8,7 +8,7 @@ import { gradeValue } from '../franchise/grades'
 export interface LeagueSetup {
   name: string
   schools: Record<string, string>   // a school's location: the conference it plays in
-  conferences: Record<string, { prestige?: string; playoffs?: string; allTeams?: boolean }>   // playoffs: the conference whose format it uses (its own: kept), with all its teams in it or as many as that has
+  conferences: Record<string, { prestige?: string; playoffs?: string; teams?: number | 'all' }>   // playoffs: the conference whose format it uses (its own: kept), with `teams` of its teams in it, or as many as that has
 }
 let loading: Promise<LeagueSetup[]> | null = null
 export const loadSetups = () => (loading ??= fetch('./looks/NCAA_Import_Setups.json').then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
@@ -66,7 +66,7 @@ export async function applySetup(f: Franchise, plan: SetupPlan, addSchool: (scho
       const c: CollegeConference = own ? (n === size.get(name) ? own : fitConference(own, size.get(name) ?? n, n)) : { ...conferenceDefaults(like ?? name, n), name }
       if (!like) return c
       const model = rules.conferences.find((x) => x.name === like) ?? conferenceDefaults(like, 99)
-      return { ...c, tournament: formatFrom(confTournament(model, 99), own ? confTournament(own, 99) : null, n, plan.setup.conferences[name].allTeams) }
+      return { ...c, tournament: formatFrom(confTournament(model, 99), own ? confTournament(own, 99) : null, n, plan.setup.conferences[name].teams) }
     }) })
   } catch (e) {
     Object.assign(f.save, before)
@@ -77,8 +77,8 @@ export async function applySetup(f: Franchise, plan: SetupPlan, addSchool: (scho
 
 // Another conference's playoff format: its teams, series, re-seeding and which rounds are at a neutral
 // site; the arena is the conference's own if it has one, not the other's.
-function formatFrom(model: ConfTournament, own: ConfTournament | null, size: number, all = false): ConfTournament {
-  const teams = Math.max(2, all ? size : Math.min(size, model.teams)), count = (n: number) => Math.ceil(Math.log2(n))
+function formatFrom(model: ConfTournament, own: ConfTournament | null, size: number, want: number | 'all' = model.teams): ConfTournament {
+  const teams = Math.max(2, want === 'all' ? size : Math.min(size, want)), count = (n: number) => Math.ceil(Math.log2(n))
   const total = count(teams), skip = count(model.teams) - total   // fewer teams: the later rounds; more: first rounds like its first
   const arena = own?.sites?.filter((s) => s).at(-1) ?? ''
   return { ...model, teams, rounds: Array.from({ length: total }, (_, r) => model.rounds[Math.max(0, skip + r)] ?? 'single'),

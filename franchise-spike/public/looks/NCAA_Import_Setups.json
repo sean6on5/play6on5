@@ -11,7 +11,7 @@
    "conferences": {
     "ECAC": {
      "playoffs": "ECAC",
-     "allTeams": true
+     "teams": "all"
     }
    }
   },
@@ -101,7 +101,7 @@
     },
     "ECAC": {
      "playoffs": "ECAC",
-     "allTeams": true
+     "teams": "all"
     }
    }
   },
@@ -161,7 +161,8 @@
    "conferences": {
     "Big 10": {
      "prestige": "B",
-     "playoffs": "Hockey East"
+     "playoffs": "Hockey East",
+     "teams": 12
     }
    }
   },
@@ -184,7 +185,8 @@
    "conferences": {
     "PAC Hockey": {
      "prestige": "B",
-     "playoffs": "Hockey East"
+     "playoffs": "Hockey East",
+     "teams": "all"
     }
    }
   }
