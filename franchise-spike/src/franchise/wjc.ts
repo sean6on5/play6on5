@@ -54,11 +54,12 @@ export type WjcBio = { fhmId?: number; born?: string; nationality?: string; posi
 // league (its key) if he's one of the league's (he misses its games while his country plays).
 export type WjcPlayer = Player & { role: Role; pref?: string; bio?: WjcBio; club?: string }
 
-export type WjcRound = 'Group A' | 'Group B' | 'Quarter-final' | 'Semi-final' | 'Bronze medal game' | 'Gold medal game' | 'Relegation game'
+export type WjcRound = 'Group A' | 'Group B' | 'Qualifying round' | 'Elimination round' | 'Quarter-final' | 'Semi-final' | 'Bronze medal game' | 'Gold medal game' | 'Relegation game'
 export interface Wjc {
   ends: number                          // the year it ends (the January): 2027 for 2026-27
   status: 'setup' | 'on' | 'skipped' | 'done'
   groups: { A: string[]; B: string[] }
+  mcintyre?: boolean                    // the knockout is a McIntyre final eight (Sean 2026-12-31), not quarter-finals
   user: string | null                   // the country the user manages (null: none)
   rosters: Record<string, WjcPlayer[]>
   schedule: Schedule
@@ -111,7 +112,7 @@ export const ROSTER_SHAPE = { F: 12, D: 7, G: 3 }
 // ------------------------------------------------------------------ schedule
 // A five-team group's round robin: five days, two games a day, one team resting.
 const ROUND_ROBIN_5: [number, number][][] = [[[0, 3], [1, 2]], [[4, 2], [3, 1]], [[0, 1], [2, 3]], [[1, 4], [3, 0]], [[2, 0], [4, 3]]]
-export function makeWjc(ends: number, groups: { A: string[]; B: string[] }, user: string | null, rosters: Record<string, WjcPlayer[]>, seed: number): Wjc {
+export function makeWjc(ends: number, groups: { A: string[]; B: string[] }, user: string | null, rosters: Record<string, WjcPlayer[]>, seed: number, mcintyre = false): Wjc {
   const games: ScheduledGame[] = [], rounds: Record<number, WjcRound> = {}
   let id = 1
   ROUND_ROBIN_5.forEach((pairs, d) => {
@@ -121,7 +122,7 @@ export function makeWjc(ends: number, groups: { A: string[]; B: string[] }, user
     }
   })
   const schedule: Schedule = { file: 'NHL94 Franchise schedule', format: 1, league: 'World Juniors', season: `${ends}`, seed, teams: Object.fromEntries([...groups.A, ...groups.B].map((k) => [k, countryOf(k).name])), games, notes: [] } as unknown as Schedule
-  return { ends, status: 'on', groups, user, rosters, schedule, season: newSeason(schedule, user ? [user] : [], seed), rounds }
+  return { ends, status: 'on', groups, ...(mcintyre ? { mcintyre } : {}), user, rosters, schedule, season: newSeason(schedule, user ? [user] : [], seed), rounds }
 }
 
 // ------------------------------------------------------------------ standings
@@ -180,12 +181,34 @@ export function seeding(w: Wjc): string[] {
   const rows = [...a.map((r, i) => ({ r, i })), ...b.map((r, i) => ({ r, i }))]
   return rows.sort((x, y) => x.i - y.i || y.r.pts - x.r.pts || (y.r.gf - y.r.ga) - (x.r.gf - x.r.ga) || y.r.gf - x.r.gf).map((x) => x.r.key)
 }
+// A McIntyre final eight (playoffs.ts) after its first round: the second round's games (the 4th-ranked
+// winner v the 2nd loser, then the 3rd winner v the best loser) and the two winners straight through,
+// in the order they meet those games' winners.
+export function mcintyrePairs(winners: string[], losers: string[], byRank: (a: string, b: string) => number): { late: [string, string][]; through: [string, string] } {
+  const w = winners.slice().sort(byRank), l = losers.slice().sort(byRank)
+  return { late: [[w[3], l[1]], [w[2], l[0]]], through: [w[0], w[1]] }
+}
 // Adds the next round once the one before has been played; at the end, the final ranking, the
 // relegated and promoted countries and next year's groups. `random` picks the promoted country.
 export function advanceWjc(w: Wjc, random: () => number = Math.random): boolean {
   if (w.status !== 'on') return false
   const y = w.ends, groupsDone = done(w, 'Group A') && done(w, 'Group B')
-  if (groupsDone && !idsOf(w, 'Quarter-final').length) {
+  if (w.mcintyre && groupsDone && !idsOf(w, 'Semi-final').length) {
+    // McIntyre: a game a day from January 2, the semi-finals on the 4th as usual.
+    const order = seeding(w).slice(0, 8), byRank = (p: string, q: string) => order.indexOf(p) - order.indexOf(q)
+    if (!idsOf(w, 'Qualifying round').length) {
+      for (const [h, a] of [[0, 7], [1, 6], [2, 5], [3, 4]]) add(w, day(y, 1, 2), order[h], order[a], 'Qualifying round')
+      add(w, day(y, 1, 4), groupTable(w, 'A')[4].key, groupTable(w, 'B')[4].key, 'Relegation game')
+      return true
+    }
+    if (!done(w, 'Qualifying round')) return false
+    const q = idsOf(w, 'Qualifying round'), { late, through } = mcintyrePairs(q.map((id) => winnerOf(w, id)), q.map((id) => loserOf(w, id)), byRank)
+    if (!idsOf(w, 'Elimination round').length) { for (const [h, a] of late) add(w, day(y, 1, 3), h, a, 'Elimination round'); return true }
+    if (!done(w, 'Elimination round')) return false
+    idsOf(w, 'Elimination round').forEach((id, i) => add(w, day(y, 1, 4), through[i], winnerOf(w, id), 'Semi-final'))
+    return true
+  }
+  if (!w.mcintyre && groupsDone && !idsOf(w, 'Quarter-final').length) {
     const a = groupTable(w, 'A').map((r) => r.key), b = groupTable(w, 'B').map((r) => r.key)
     add(w, day(y, 1, 2), a[0], b[3], 'Quarter-final'); add(w, day(y, 1, 2), a[1], b[2], 'Quarter-final')
     add(w, day(y, 1, 2), b[0], a[3], 'Quarter-final'); add(w, day(y, 1, 2), b[1], a[2], 'Quarter-final')
@@ -208,7 +231,10 @@ export function advanceWjc(w: Wjc, random: () => number = Math.random): boolean 
   if (done(w, 'Gold medal game') && done(w, 'Bronze medal game') && done(w, 'Relegation game') && !w.final) {
     const order = seeding(w)
     const gold = idsOf(w, 'Gold medal game')[0], bronze = idsOf(w, 'Bronze medal game')[0], rel = idsOf(w, 'Relegation game')[0]
-    const qfLosers = idsOf(w, 'Quarter-final').map((id) => loserOf(w, id)).sort((p, q) => order.indexOf(p) - order.indexOf(q))
+    const losers = (r: WjcRound) => idsOf(w, r).map((id) => loserOf(w, id)).sort((p, q) => order.indexOf(p) - order.indexOf(q))
+    // (McIntyre: 5th and 6th lost in the second round, 7th and 8th in the first.)
+    const second = losers('Elimination round'), again = idsOf(w, 'Elimination round').flatMap((id) => [winnerOf(w, id), loserOf(w, id)])
+    const qfLosers = w.mcintyre ? [...second, ...losers('Qualifying round').filter((k) => !again.includes(k))] : losers('Quarter-final')
     w.final = [winnerOf(w, gold), loserOf(w, gold), winnerOf(w, bronze), loserOf(w, bronze), ...qfLosers, winnerOf(w, rel), loserOf(w, rel)]
     w.relegated = loserOf(w, rel)
     const out = WJC_COUNTRIES.map((c) => c.code).filter((k) => !w.final!.includes(k))
@@ -234,6 +260,11 @@ export function lastDayOf(w: Wjc, code: string): string | null {
 export function isOut(w: Wjc, code: string): boolean {
   const final = (['Bronze medal game', 'Gold medal game', 'Relegation game'] as WjcRound[]).some((r) => idsOf(w, r).some((id) => w.season.results[id] && [w.season.results[id].home.key, w.season.results[id].away.key].includes(code)))
   if (final) return true
+  if (w.mcintyre) {
+    const lost = (r: WjcRound) => idsOf(w, r).some((id) => w.season.results[id] && loserOf(w, id) === code)
+    const second = idsOf(w, 'Elimination round')
+    return lost('Elimination round') || (lost('Qualifying round') && second.length > 0 && !second.some((id) => w.schedule.games.some((g) => g.id === id && [g.home, g.away].includes(code))))
+  }
   return idsOf(w, 'Quarter-final').some((id) => w.season.results[id] && loserOf(w, id) === code)
 }
 

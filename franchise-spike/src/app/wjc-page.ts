@@ -9,11 +9,11 @@ import type { SimSettings } from '../franchise/season'
 import { rolesOf } from '../franchise/expansion'
 import { ROSTER_MOST, GOALIES_MOST, SKATER_GROUP_MOST } from '../franchise/team-edits'
 import {
-  WJC_COUNTRIES, WJC_GROUPS_2027, countryOf, isEligible, defaultRoster, makeWjc, groupTable, overallOfPlayer, advanceWjc, wjcSetupDay, isOut,
+  WJC_COUNTRIES, WJC_GROUPS_2027, countryOf, isEligible, makeWjc, groupTable, overallOfPlayer, advanceWjc, wjcSetupDay, isOut,
   type WjcPlayer, type WjcRound,
 } from '../franchise/wjc'
 import { ask } from './ask'
-import { wjcPoolFor } from './wjc-pool'
+import { realWjc, wjcEligible, wjcPoolFor, wjcRoster, type RealWjc } from './wjc-pool'
 import { esc, dateLong, dateShort, table, sourceLabel, boxScoreHtml } from './views'
 import { renderLines, countrySeason, type LinesSource } from './lines-editor'
 import { intlLeadersHtml, intlRecapHtml, drawIntlPhotos, type IntlStatsCtx } from './intl-stats'
@@ -35,8 +35,9 @@ const POS_ORDER = ['G', 'LD', 'RD', 'C', 'LW', 'RW']
 
 export class WjcPage {
   tab: 'today' | 'groups' | 'bracket' | 'schedule' | 'stats' | 'rosters' | 'lines' = 'today'
-  private draft: { groups: { A: string[]; B: string[] }; user: string; roster: Set<number> | null; sort: string; role: 'F' | 'D' | 'G' } | null = null
+  private draft: { groups: { A: string[]; B: string[] }; mcintyre?: boolean; user: string; roster: Set<number> | null; sort: string; role: 'F' | 'D' | 'G' } | null = null
   private eligibleCache: { code: string; list: WjcPlayer[] } | null = null
+  private real: RealWjc | null = null      // the season's real rosters, if it has them
   private rosterView = ''
   private linesView = ''
   constructor(private el: HTMLElement, private f: () => Franchise, private game: GameConfig, private act: WjcActions) {}
@@ -61,7 +62,8 @@ export class WjcPage {
     }
     const ids = new Set(league.map((p) => p.bio?.fhmId).filter((x) => x !== undefined))
     const pool = (await wjcPoolFor(f)).filter((p) => !ids.has(p.bio?.fhmId as number))
-    const list = [...league, ...pool].filter((p) => isEligible(p, c, f.wjcEnds))
+    this.real = await realWjc(f.structure.season)
+    const list = wjcEligible([...league, ...pool], code, this.real, (p) => isEligible(p, c, f.wjcEnds))
     this.eligibleCache = { code, list }
     return list
   }
@@ -77,7 +79,8 @@ export class WjcPage {
     const out = WJC_COUNTRIES.filter((c) => !picked.includes(c.code))
     const groupCol = (g: 'A' | 'B') => `<div class="wjc-group"><h3>Group ${g} <span class="note">${d.groups[g].length} of 5</span></h3><div class="wjc-list" data-list="${g}">${d.groups[g].map(chip).join('')}</div></div>`
     let html = `<div class="box"><h2>World Juniors ${f.wjcEnds}</h2>
-      <p class="note">Ten countries in two groups of five play a round robin from December 26; the top four in each group go on to the quarter-finals (reseeded after them), and the groups' last two play a relegation game.</p>
+      <p class="note">Ten countries in two groups of five play a round robin from December 26; the top four in each group go on to ${d.mcintyre ? 'a McIntyre final eight, ranked 1 to 8 (1 v 8, 2 v 7, 3 v 6, 4 v 5; the two best-ranked winners go straight to the semi-finals, the two lowest-ranked losers are out, and the other four play for the last two places)' : 'the quarter-finals (reseeded after them)'}, and the groups' last two play a relegation game.</p>
+      <label class="wjc-manage">Knockout <select id="wjc-knockout"><option value="">Quarter-finals (as it is)</option><option value="mcintyre"${d.mcintyre ? ' selected' : ''}>McIntyre final eight</option></select></label>
       <p class="note">Drag a country onto another to swap them, or into a list to move it there.</p>
       <div class="wjc-groups">${groupCol('A')}${groupCol('B')}<div class="wjc-group"><h3>Not playing</h3><div class="wjc-list" data-list="out">${out.map((c) => chip(c.code)).join('')}</div></div></div>
       ${dupes.length ? `<p class="warn">${esc(countryOf(dupes[0]).name)} is in the groups twice.</p>` : ''}
@@ -120,6 +123,7 @@ export class WjcPage {
         void this.setup()
       })
     })
+    $<HTMLSelectElement>('wjc-knockout').addEventListener('change', (e) => { d.mcintyre = !!(e.target as HTMLSelectElement).value; void this.setup() })
     $<HTMLSelectElement>('wjc-user').addEventListener('change', (e) => { d.user = (e.target as HTMLSelectElement).value; d.roster = null; void this.setup() })
     this.el.querySelectorAll<HTMLInputElement>('input[data-pick]').forEach((c) => c.addEventListener('change', () => {
       const k = Number(c.dataset.pick); if (c.checked) d.roster!.add(k); else d.roster!.delete(k); void this.setup()
@@ -156,13 +160,16 @@ export class WjcPage {
 
   private async rosterBuilder(code: string): Promise<string> {
     const d = this.draft!, list = await this.eligible(code), f = this.f()
-    if (!d.roster) { const def = new Set(defaultRoster(list, this.game)); d.roster = new Set(list.map((p, i) => (def.has(p) ? i : -1)).filter((i) => i >= 0)) }
+    if (!d.roster) { const def = new Set(wjcRoster(list, code, this.real, this.game)); d.roster = new Set(list.map((p, i) => (def.has(p) ? i : -1)).filter((i) => i >= 0)) }
     const ovr = (p: WjcPlayer) => overallOfPlayer(p, this.game), pos = (p: WjcPlayer) => (p.role === 'G' ? 'G' : (p.bio?.position as string) ?? p.pref ?? p.role)
     // One position at a time (Sean 2026-11-30): the top 30 forwards, 20 defencemen or 10 goalies by
     // overall (and anyone picked below them).
     const TOP = { F: 30, D: 20, G: 10 }
     const best = new Set(list.map((p, i) => i).filter((i) => list[i].role === d.role).sort((a, b) => ovr(list[b]) - ovr(list[a])).slice(0, TOP[d.role]))
     for (const i of d.roster) if (list[i].role === d.role) best.add(i)
+    // The real roster's stay in the list when they're not picked.
+    const real = this.real?.teams[code], realIds = new Set(real?.map((e) => e.id))
+    list.forEach((p, i) => { if (p.role === d.role && p.bio?.fhmId !== undefined && realIds.has(p.bio.fhmId)) best.add(i) })
     const order = [...best].sort((a, b) => {
       const x = list[a], y = list[b]
       if (d.sort === 'pos') return POS_ORDER.indexOf(pos(x)) - POS_ORDER.indexOf(pos(y)) || ovr(y) - ovr(x)
@@ -175,7 +182,7 @@ export class WjcPage {
     const chosen = [...d.roster].map((i) => list[i]), n = this.rosterLimits(chosen), problem = this.rosterProblem()
     const head = (label: string, key: string) => `<span data-sort="${key}" class="sortable${d.sort === key ? ' on' : ''}">${label}</span>`
     return `<div class="box"><h2>${countryTag(code)} roster</h2>
-      <p class="note">The default: the top 2 left wings, centres and right wings, the top 6 other forwards, the top 2 left and right defencemen, the top 3 other defencemen and the top 3 goalies, by overall. Players from your league miss their club's games while ${esc(countryOf(code).name)} is playing.</p>
+      <p class="note">The default: ${real ? `${esc(countryOf(code).name)}'s real roster (Wikipedia, ${dateLong(this.real!.fetched.slice(0, 10))})` : 'the top 2 left wings, centres and right wings, the top 6 other forwards, the top 2 left and right defencemen, the top 3 other defencemen and the top 3 goalies, by overall'}. Players from your league miss their club's games while ${esc(countryOf(code).name)} is playing.</p>
       <p><b>${chosen.length}</b> players: ${n.F} forwards, ${n.D} defencemen, ${n.G} goalies. ${problem ? `<span class="warn">${problem}</span>` : ''} <button id="wjc-default">Back to the default</button></p>
       <div class="toggle wjc-roles">${(['F', 'D', 'G'] as const).map((r) => `<button data-role="${r}"${d.role === r ? ' class="on"' : ''}>${{ F: `Forwards (${n.F})`, D: `Defencemen (${n.D})`, G: `Goalies (${n.G})` }[r]}</button>`).join('')}</div>
       ${table(['', head('Pos', 'pos'), head('Player', 'name'), head('Born', 'born'), head('Plays for', 'club'), head('Ovr', 'ovr')],
@@ -189,11 +196,11 @@ export class WjcPage {
     const codes = [...d.groups.A, ...d.groups.B], rosters: Record<string, WjcPlayer[]> = {}
     for (const code of codes) {
       const list = await this.eligible(code)
-      rosters[code] = code === d.user && d.roster ? [...d.roster].map((i) => list[i]) : defaultRoster(list, this.game)
+      rosters[code] = code === d.user && d.roster ? [...d.roster].map((i) => list[i]) : wjcRoster(list, code, this.real, this.game)
       // Only what the tournament needs of each player.
       rosters[code] = rosters[code].map((p) => ({ ...p, bio: p.bio ? { fhmId: p.bio.fhmId, born: p.bio.born, nationality: p.bio.nationality, position: p.bio.position, team: p.bio.team, league: p.bio.league, first: p.bio.first, last: p.bio.last, shoots: p.bio.shoots, height: p.bio.height, weight: p.bio.weight } : undefined }))
     }
-    f.save.wjc = makeWjc(f.wjcEnds, structuredClone(d.groups), d.user || null, rosters, (f.season.seed ^ 0x77c1) >>> 0)
+    f.save.wjc = makeWjc(f.wjcEnds, structuredClone(d.groups), d.user || null, rosters, (f.season.seed ^ 0x77c1) >>> 0, !!d.mcintyre)
     f.layWjcTeams(this.game)
     this.draft = null; this.eligibleCache = null
     await this.act.save()
@@ -288,7 +295,7 @@ export class WjcPage {
     const f = this.f(), w = f.save.wjc!, rows = groupTable(w, g)
     return `<div class="box"><h2>Group ${g}</h2>${table(['#', 'Country', 'GP', 'W', 'OTW', 'OTL', 'L', 'GF', 'GA', 'Pts'],
       rows.map((r, i) => [i + 1, countryTag(r.key), r.gp, r.w, r.otw, r.otl, r.l, r.gf, r.ga, `<b>${r.pts}</b>`]), { cls: 'stats', highlight: (i) => rows[i].key === w.user })}
-      <p class="note">3 points for a win in regulation, 2 for a win in overtime or a shootout, 1 for a loss in overtime or a shootout. The top four go to the quarter-finals; fifth plays the relegation game.</p></div>`
+      <p class="note">3 points for a win in regulation, 2 for a win in overtime or a shootout, 1 for a loss in overtime or a shootout. The top four go to the ${w.mcintyre ? 'McIntyre final eight' : 'quarter-finals'}; fifth plays the relegation game.</p></div>`
   }
 
   // The knockout as the other tournaments' brackets (Sean 2026-12-02): seeds, banner-sized tags
@@ -312,6 +319,13 @@ export class WjcPage {
     const gold = round('Gold medal game')[0], bronze = round('Bronze medal game')[0], rel = round('Relegation game')[0]
     const goldWinner = gold && w.season.results[gold.id] ? (w.season.results[gold.id].home.goals > w.season.results[gold.id].away.goals ? gold.home : gold.away) : undefined
     const middle = `<div class="round final"><h4>Gold medal game</h4>${box(gold)}${goldWinner ? `<h4>Champion</h4><div class="series champ"><div class="sr won">${tag(goldWinner)}</div></div>` : ''}<h4>Bronze medal game</h4>${box(bronze)}</div>`
+    if (w.mcintyre) {
+      // Left to right, since teams cross over. The second round's games beside the semi-final each leads to.
+      const pad = (r: WjcRound, n: number) => Array.from({ length: n }, (_, i) => round(r)[i])
+      return `<div class="box"><h2>Knockout</h2><p class="note">A McIntyre final eight: 1 v 8, 2 v 7, 3 v 6 and 4 v 5, by the groups' final ranking. The two best-ranked winners go straight to the semi-finals and the two lowest-ranked losers are out; the other four play for the last two places.</p>
+        <div class="bracket mcintyre">${col('Qualifying round', pad('Qualifying round', 4))}${col('Elimination round', pad('Elimination round', 2))}${col('Semi-finals', pad('Semi-final', 2))}${middle}</div>
+        <h3 class="wjc-rel-title">Relegation game</h3><div class="bracket wjc-rel">${col('Fifth in each group', [rel])}</div></div>`
+    }
     return `<div class="box"><h2>Knockout</h2><p class="note">Quarter-finals: 1A v 4B, 2A v 3B, 1B v 4A, 2B v 3A. The winners are reseeded: the best remaining seed plays the worst in the semi-finals.</p>
       <div class="bracket">${col('Quarter-finals', [qf[0], qf[1]])}${col('Semi-final', [sf[0]])}${middle}${col('Semi-final', [sf[1]])}${col('Quarter-finals', [qf[2], qf[3]])}</div>
       <h3 class="wjc-rel-title">Relegation game</h3><div class="bracket wjc-rel">${col('Fifth in each group', [rel])}</div></div>`

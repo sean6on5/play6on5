@@ -11,7 +11,7 @@ export async function snesCpuGame(base: Uint8Array, teams: any[], home: number, 
   const m = buildSnesMatchupRom(base, teams, { home, away, players: 0, settings })
   const s: any = await Snes.create(new Uint8Array(fs.readFileSync('public/snes9x.wasm')))
   s.load(m.rom)
-  const boot = await bootSnesMatchup(s, 0)
+  const boot = await bootSnesMatchup(s, 0, undefined, false, false, m.goalies)
   if (!boot.ok) throw new Error(boot.note)
   for (let i = 0; i < wait; i++) s.frame()     // varies the game's random numbers
   const ice = new SnesIceTime()

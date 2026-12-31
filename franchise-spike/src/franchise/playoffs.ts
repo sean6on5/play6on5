@@ -8,6 +8,14 @@
 //                conference final, conference winners in the final
 //   nhl          today's NHL: each division's top 3 and two wild cards a conference; the better
 //                division winner plays the lower wild card; a fixed bracket
+// Any of them but the modern NHL's, with 8 teams a group (league, conference or division), can be a
+// McIntyre final eight instead (Sean 2026-12-31; the AFL's of 1994-99 and the NRL's of 1999-2011):
+//   1  1 v 8, 2 v 7, 3 v 6, 4 v 5: the two lowest-ranked losers are out, the two best-ranked
+//      winners go straight to round 3
+//   2  the 3rd-ranked winner v the best-ranked loser, the 4th v the 2nd loser; losers are out
+//   3  the best winner v the winner of the 4th's series, the 2nd best v the other's
+//   4  the final (or the group's: its winner meets the other groups' as usual)
+// Round 1's winners have home ice in rounds 2 and 3, whatever their rank.
 // Home ice goes to the team with the better regular season. Series are 2-2-1-1-1, a game every
 // other day; a round starts once the one before it is over.
 import type { LeagueStructure } from './structure'
@@ -54,6 +62,15 @@ export function playoffLabel(format: PlayoffFormat, teams?: number): string {
   const byes = byesFor(k.teams)
   return `Top ${k.teams} ${per.replace('per ', 'in each ')}, seeded 1-${k.teams}${byes ? ` (the top ${byes} get${byes === 1 ? 's' : ''} a bye)` : ''}`
 }
+// A McIntyre final eight needs 8 teams a group.
+export const MCINTYRE_TEAMS = 8
+export const mcintyreFits = (format: PlayoffFormat, teams?: number) => { const k = playoffKind(format, teams); return k.format !== 'nhl' && k.teams === MCINTYRE_TEAMS }
+// Each round's settings (its series, its site) moved to a McIntyre final eight, which has a round
+// more than a bracket of 8 (its second round starts as its first), or back.
+export function mcintyreRounds<T>(list: T[], on: boolean): T[] {
+  if (!list.length) return []
+  return on ? [list[0], ...list] : [list[0], ...list.slice(2)]
+}
 // First-round byes for a bracket of n teams: up to the next power of two.
 export const byesFor = (n: number) => { let p = 1; while (p < n) p *= 2; return p - n }
 
@@ -84,6 +101,7 @@ export interface Playoffs {
   format: PlayoffFormat
   teams?: number                // teams per league, conference or division (DEFAULT_TEAMS if missing)
   reseed: boolean
+  mcintyre?: boolean            // each group of 8 is a McIntyre final eight
   bestOf?: number               // (old saves)
   roundFormats?: SeriesFormat[] // by round, from 1
   rank: Record<string, number>  // regular-season place in the league, 1 = best
@@ -92,6 +110,7 @@ export interface Playoffs {
   champion?: string
   error?: string
   seriesMade: number
+  clarkson?: string[]           // college: the teams with a bye for winning both their conference titles (franchise.ts)
   bids?: string[]               // college: the teams in on an auto-bid (marked in the bracket)
   sites?: (string | null)[]     // by round: a neutral site's arena ('' unnamed), or null/missing for the better seed's rink
 }
@@ -104,7 +123,7 @@ interface Entry { key: string; seed: string }
 // The first round, from the final regular-season standings (sorted best first).
 // `teams`: how many per league, conference or division (any number from 2: the top seeds get byes
 // up to the next power of two); the format's own number if missing. Modern NHL is always 16.
-export function startPlayoffs(rows: StandingRow[], structure: LeagueStructure, format: PlayoffFormat, reseed: boolean, roundFormats: SeriesFormat[] = [], teams?: number): Playoffs {
+export function startPlayoffs(rows: StandingRow[], structure: LeagueStructure, format: PlayoffFormat, reseed: boolean, roundFormats: SeriesFormat[] = [], teams?: number, mcintyre = false): Playoffs {
   const kind = playoffKind(format, teams)
   format = kind.format
   const count = kind.teams
@@ -113,6 +132,7 @@ export function startPlayoffs(rows: StandingRow[], structure: LeagueStructure, f
   const parent: Record<string, string> = {}
   for (const c of structure.conferences) { parent[c.name] = LEAGUE; for (const d of c.divisions) parent[d] = c.name }
   const p: Playoffs = { format, teams: count, reseed: reseed && PLAYOFF_FORMATS.find((f) => f.key === format)!.reseedable, roundFormats: roundFormats.slice(), rank, parent, rounds: [], seriesMade: 0 }
+  if (mcintyre && mcintyreFits(format, count)) { p.mcintyre = true; p.reseed = false }
   const byConf = (c: string) => rows.filter((r) => r.conference === c)
   const byDiv = (d: string) => rows.filter((r) => r.division === d)
   const need = (n: number, have: number, where: string) => { if (have < n) throw new Error(`${where} has ${have} teams; this format needs ${n}.`) }
@@ -127,7 +147,8 @@ export function startPlayoffs(rows: StandingRow[], structure: LeagueStructure, f
     if (entries.length < 2) throw new Error(`${group === LEAGUE ? 'The playoffs need' : `${group} needs`} at least 2 teams.`)
     let size = 1
     while (size < entries.length) size *= 2
-    const o = order(size), out: Series[] = []
+    // A McIntyre final eight's in rank order: its later rounds go by rank, not by place in the bracket.
+    const o = p.mcintyre ? [1, 8, 2, 7, 3, 6, 4, 5] : order(size), out: Series[] = []
     for (let i = 0; i < o.length; i += 2) {
       const a = entries[o[i] - 1], b = entries[o[i + 1] - 1]
       out.push(a && b ? series(p, 1, group, a, b) : bye(p, group, (a ?? b)!))
@@ -179,9 +200,9 @@ export function startPlayoffs(rows: StandingRow[], structure: LeagueStructure, f
   return p
 }
 
-// A first-round bye: the team is through to the second round.
-function bye(p: Playoffs, group: string, a: Entry): Series {
-  return { id: ++p.seriesMade, round: 1, group, teams: [a.key, a.key], seeds: [a.seed, ''], wins: [0, 0], games: [], winner: a.key, bye: true, format: roundFormat(p, 1) }
+// A first-round bye: the team is through to the second round. (McIntyre: past the second.)
+function bye(p: Playoffs, group: string, a: Entry, round = 1): Series {
+  return { id: ++p.seriesMade, round, group, teams: [a.key, a.key], seeds: [a.seed, ''], wins: [0, 0], games: [], winner: a.key, bye: true, format: roundFormat(p, round) }
 }
 
 function series(p: Playoffs, round: number, group: string, a: Entry, b: Entry): Series {
@@ -189,6 +210,21 @@ function series(p: Playoffs, round: number, group: string, a: Entry, b: Entry): 
   // Home ice: the better regular season.
   const [hi, lo] = p.rank[a.key] <= p.rank[b.key] ? [a, b] : [b, a]
   return { id, round, group, teams: [hi.key, lo.key], seeds: [hi.seed, lo.seed], wins: [0, 0], games: [], format: roundFormat(p, round) }
+}
+
+// A series with home ice given to `a`, whatever the regular season said.
+function hosted(p: Playoffs, round: number, group: string, a: Entry, b: Entry): Series {
+  return { id: ++p.seriesMade, round, group, teams: [a.key, b.key], seeds: [a.seed, b.seed], wins: [0, 0], games: [], format: roundFormat(p, round) }
+}
+
+// A McIntyre group's second round, in the order its third pairs off: the best winner's bye, then the
+// 4th winner v the 2nd loser; the 2nd best winner's bye, then the 3rd winner v the best loser.
+function mcintyreSecond(p: Playoffs, group: string, first: Series[]): Series[] {
+  const entry = (s: Series, i: number): Entry => ({ key: s.teams[i], seed: s.seeds[i] })
+  const byRank = (x: Entry, y: Entry) => p.rank[x.key] - p.rank[y.key]
+  const won = first.map((s) => entry(s, s.teams.indexOf(s.winner!))).sort(byRank)
+  const lost = first.map((s) => entry(s, 1 - s.teams.indexOf(s.winner!))).sort(byRank)
+  return [bye(p, group, won[0], 2), hosted(p, 2, group, won[3], lost[1]), bye(p, group, won[1], 2), hosted(p, 2, group, won[2], lost[0])]
 }
 
 // The next round from the one just finished: within a group the winners pair off in bracket order
@@ -203,8 +239,10 @@ function nextRound(p: Playoffs): Series[] | null {
   const promoted: { group: string; e: Entry }[] = []
   for (const g of groups) {
     const list = last.filter((s) => s.group === g)
+    if (p.mcintyre && round === 2) { out.push(...mcintyreSecond(p, g, list)); continue }
     const winners: Entry[] = list.map((s) => ({ key: s.winner!, seed: seedOf(s, s.winner!) }))
     if (winners.length === 1) { promoted.push({ group: p.parent[g] ?? LEAGUE, e: winners[0] }); continue }
+    if (p.mcintyre && round === 3) { out.push(hosted(p, round, g, winners[0], winners[1]), hosted(p, round, g, winners[2], winners[3])); continue }
     if (p.reseed) {
       winners.sort((x, y) => p.rank[x.key] - p.rank[y.key])
       for (let i = 0; i < winners.length / 2; i++) out.push(series(p, round, g, winners[i], winners[winners.length - 1 - i]))
@@ -233,7 +271,7 @@ export type GameScore = (id: number) => { home: string; away: string; homeGoals:
 // series' place in the round and its number in the series (from 0).
 export type RoundDates = (round: number, index: number, game: number) => string
 const GAMES: Record<SeriesFormat, number> = { single: 1, aggregate: 2, bo3: 3, bo5: 5, bo7: 7 }
-const roundsIn = (p: Playoffs) => { let n = 1, r = 0; while (n < (p.teams ?? 2)) { n *= 2; r++ } return Math.max(1, r) }
+const roundsIn = (p: Playoffs) => { if (p.mcintyre) return 4; let n = 1, r = 0; while (n < (p.teams ?? 2)) { n *= 2; r++ } return Math.max(1, r) }
 
 // A conference tournament, all of them ending the same weekend (finalSat, a Saturday):
 // - the final: that Saturday, or a series ending that Sunday;
@@ -274,6 +312,8 @@ export function nationalRoundDates(p: Playoffs, finalSat: string): RoundDates {
     let d: string
     if (r === L - 1) d = finalSat
     else if (r === L - 2) d = addDays(finalSat, -2)
+    // McIntyre: 4 v 5 and 3 v 6 first, so 1 and 2 know what they play for; everyone who goes on rests a day.
+    else if (p.mcintyre) d = addDays(finalSat, r === 1 ? -13 : i >= 2 ? -16 : -15)
     else {
       const regionals = lastRegionalRound === undefined ? 1 : Math.max(1, 2 ** (L - 1 - lastRegionalRound))
       const size = Math.max(1, 2 ** (L - 1 - r) / regionals)
@@ -385,6 +425,13 @@ export function roundName(p: Playoffs, round: number): string {
   const total = totalRounds(p)
   const fromEnd = total - round
   if (fromEnd === 0) return 'Final'
+  if (p.mcintyre) {
+    if (round === 1) return 'Qualifying round'
+    if (round === 2) return 'Elimination round'
+    const where = p.format === 'conference8' ? 'Conference' : p.format === 'division4' ? 'Division' : ''
+    if (round === 3) return where ? `${where} semifinals` : 'Semifinals'
+    return round === 4 ? `${where} finals` : 'Conference finals'
+  }
   if (p.format === 'league16' || p.format === 'league8' || p.format === 'league4') return ['Final', 'Semifinals', 'Quarterfinals', round === 1 ? 'First round' : 'Second round'][fromEnd] ?? (round === 1 ? 'First round' : round === 2 ? 'Second round' : `Round ${round}`)
   if (fromEnd === 1) return 'Conference finals'
   if (fromEnd === 2) return p.format === 'division4' || p.format === 'nhl' ? 'Second round' : 'Conference semifinals'
@@ -392,7 +439,15 @@ export function roundName(p: Playoffs, round: number): string {
 }
 export function totalRounds(p: Playoffs): number {
   const first = p.rounds[0]?.length ?? 1
+  if (p.mcintyre) return 4 + Math.round(Math.log2(Math.max(1, first / 4)))
   return Math.round(Math.log2(first * 2))
+}
+
+// Whether a team is out: it lost its last series, and (McIntyre's first round) can't come back in the next.
+export function isEliminated(p: Playoffs, key: string): boolean {
+  const s = p.rounds.flat().filter((x) => x.teams.includes(key)).at(-1)
+  if (!s?.winner || s.winner === key) return false
+  return !(p.mcintyre && s.round === 1 && p.rounds.length === 1)
 }
 
 // The series a game belongs to.

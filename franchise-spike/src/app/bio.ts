@@ -42,7 +42,7 @@ export function parseMoney(text: string): number {
   // A bare number under 1,000 is millions (Sean 2026-12-15: "20" was read as $20): 20 = 20M, 0.85 = 850K.
   return Math.round(u === 'm' || (!u && n < 1000) ? n * 1e6 : u === 'k' ? n * 1e3 : n)
 }
-export const money = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(2).replace(/\.?0+$/, '')}M` : n >= 1e3 ? `${Math.round(n / 1e3)}K` : `${n}`)
+export const money = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(2).replace(/\.?0+$/, '')}M` : n >= 1e5 ? `${Math.round(n / 1e3)}K` : n >= 1e3 ? `${Number((n / 1e3).toFixed(n >= 1e4 ? 1 : 2))}K` : `${n}`)
 const stars = (n?: number) => (n === undefined || isNaN(n) ? '-' : `${n} stars`)
 export const POTENTIAL_COLOURS: Record<string, string> = { 'S+': '#ffd24a', S: '#ffd24a', A: '#7fe08a', B: '#7fd6e0', C: '#e8e8e8', D: '#f0b36a', E: '#f08a6a', F: '#ff6b6b', 'F-': '#ff6b6b' }
 // College potential (Sean 2026-11-25; FHM's is on the NHL's scale, too low for college players):

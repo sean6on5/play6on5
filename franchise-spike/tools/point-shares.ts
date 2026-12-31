@@ -21,7 +21,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 
-type Row = Record<string, string>
+export type Row = Record<string, string>
 export function csv(dir: string, file: string, keep?: (line: string) => boolean): Row[] {
   const p = path.join(dir, file)
   if (!fs.existsSync(p)) return []
@@ -67,9 +67,15 @@ export function seasonPointShares(dir: string, year: number, league = 0): Player
   const { roles, skaters: allS, goalies: allG } = readExport(dir, league)
   const sk = allS.filter((r) => n(r.Year) === year && n(r.GP) > 0)
   const gl = allG.filter((r) => n(r.Year) === year && n(r.GP) > 0)
+  return pointSharesOf(sk, gl, (id) => roles.get(id) ?? 'F')
+}
+
+// The same from one season's rows, a row for each player on each team he played for, with FHM's
+// column names: PlayerId, Team Id, GP and G, A, +/-, TOI (seconds); goalies GA, SA, Min, W, L, T/OL
+// (tools/live-rosters.ts makes them from the NHL's stats).
+export function pointSharesOf(sk: Row[], gl: Row[], roleOf: (id: string) => 'F' | 'D'): PlayerPs[] {
   if (!sk.length) return []
   const goalieIds = new Set(gl.map((r) => r.PlayerId))
-  const roleOf = (id: string) => roles.get(id) ?? 'F'
 
   // Teams.
   interface T { g: number; a: number; ga: number; sa: number; min: number; w: number; l: number; t: number; gp: number; toi: number; rows: Row[]; pm: Record<'F' | 'D', number>; tp: Record<'F' | 'D', number> }
@@ -154,5 +160,17 @@ export function perGame(t: TwoSeasons): { rate: number; games: number; seasons: 
   const ok = [t.last, t.before].filter((s): s is PlayerPs => !!s && s.gp >= min)
   if (!ok.length) return null
   const games = ok.reduce((s, x) => s + x.gp, 0)
+  return { rate: ok.reduce((s, x) => s + x.ps, 0) / games, games, seasons: ok.length }
+}
+
+// The same for a season still being played (2026-27 (live), Sean 2026-12-31): `last` is the season so
+// far. Its games count from the first one, each as much as one of the season before's, so it weighs
+// more as it goes on (40 games beside a full 82: a third). The season before counts from MIN_GAMES,
+// as ever, and the games counted must come to MIN_GAMES, so a short call-up doesn't rate anyone.
+export function perGameSoFar(t: TwoSeasons): { rate: number; games: number; seasons: number } | null {
+  const min = t.role === 'G' ? MIN_GAMES.goalie : MIN_GAMES.skater
+  const ok = [t.last, t.before && t.before.gp >= min ? t.before : null].filter((s): s is PlayerPs => !!s && s.gp > 0)
+  const games = ok.reduce((s, x) => s + x.gp, 0)
+  if (games < min) return null
   return { rate: ok.reduce((s, x) => s + x.ps, 0) / games, games, seasons: ok.length }
 }

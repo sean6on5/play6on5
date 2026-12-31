@@ -13,7 +13,7 @@ import { ROSTER_MOST, GOALIES_MOST, SKATER_GROUP_MOST } from '../franchise/team-
 import { countryOf, defaultRoster, overallOfPlayer, type WjcPlayer } from '../franchise/wjc'
 import {
   FORMATS, formatOf, makeIntl, table as groupTable, groupMembers, advanceIntl, nationsIn, nationName, isEligibleFor, setupDay, lastDay, seedGroups,
-  defaultCountries, describeTied, eventDays, isOutOf, koRounds, type Intl, type IntlEvent, type FormatKey, type Slot,
+  defaultCountries, describeTied, eventDays, isMcIntyre, isOutOf, koRounds, type Intl, type IntlEvent, type FormatKey, type Slot,
 } from '../franchise/intl'
 import { ask } from './ask'
 import { intlLeadersHtml, intlRecapHtml, drawIntlPhotos, type IntlStatsCtx } from './intl-stats'
@@ -37,6 +37,7 @@ const flag = (code: string) => `<img class="flag" src="flags/${countryOf(code).f
 const POS_ORDER = ['G', 'LD', 'RD', 'C', 'LW', 'RW']
 const ordinal = (n: number) => n + (['th', 'st', 'nd', 'rd'][(n % 100 - 20) % 10] || ['th', 'st', 'nd', 'rd'][n % 100] || 'th')
 
+const MCINTYRE_WORDS = 'McIntyre final eight: 1 v 8, 2 v 7, 3 v 6 and 4 v 5; the two best-ranked winners go straight to the semi-finals and the two lowest-ranked losers are out; the other four play an elimination round for the last two places in the semi-finals.'
 // The format in words.
 export function formatWords(e: IntlEvent): string {
   const n = e.groups.flat().length
@@ -49,6 +50,8 @@ export function formatWords(e: IntlEvent): string {
     wch1996: 'Two groups of four play round robins. The group winners go straight to the semi-finals; second and third play quarter-finals against the other group (2nd v 3rd). The final is best of three.',
     wch2004: 'Two groups of four play round robins; everyone goes on to quarter-finals within their group (1st v 4th, 2nd v 3rd), then semi-finals across the groups and the final.',
     'groups5-qf': 'Two groups of five play round robins; the top four of each go to the quarter-finals (A1 v B4, A2 v B3, ...), then the semi-finals and the final.',
+    'groups2-mcintyre': `Two groups of four play round robins, then everyone is ranked 1 to 8 for a ${MCINTYRE_WORDS}`,
+    'groups5-mcintyre': `Two groups of five play round robins, then the top four of each are ranked 1 to 8 for a ${MCINTYRE_WORDS}`,
     'groups2-sf': 'Two groups play round robins; the top two of each go to the semi-finals (1st v the other group\'s 2nd), then the final.',
     oly1998: 'Eight countries play a preliminary round in groups A and B; the two winners join the six best in the final round (groups C and D), where everyone goes on to the quarter-finals (C1 v D4, C2 v D3, ...), then the semi-finals and the bronze and gold medal games.',
     oly2006: 'Two groups of six play round robins; the top four of each go to the quarter-finals (A1 v B4, A2 v B3, ...), then the semi-finals and the bronze and gold medal games.',
@@ -455,7 +458,8 @@ export class IntlPage {
     const rounds = koRounds(t.format), main = rounds.filter((r) => r.round !== 'Bronze medal game')
     const cols: (M | null | 'tbd')[][] = main.map((r) => matchupsOf(r.round))
     const last = cols.map((c) => c.length > 0).lastIndexOf(true)
-    for (let i = last - 1; i >= 0; i--) {
+    // (McIntyre's first round leads to more than one place: its games stay in ranking order.)
+    for (let i = last - 1; i >= (isMcIntyre(t.format) ? 1 : 0); i--) {
       const pool = cols[i] as M[], next: (M | null)[] = []
       for (const m of cols[i + 1] as (M | null)[]) {
         for (const k of m ? [m.a, m.b] : [null, null]) {

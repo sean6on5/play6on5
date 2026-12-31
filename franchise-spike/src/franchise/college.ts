@@ -12,7 +12,7 @@
 import { gameType, type LeagueStructure, type LeagueTeamRef } from './structure'
 import { makeRng, shuffle, type Rng } from './rng'
 import type { Schedule, ScheduledGame } from './schedule'
-import type { SeriesFormat } from './playoffs'
+import { MCINTYRE_TEAMS, type SeriesFormat } from './playoffs'
 
 export type SeriesStyle = 'oneSite' | 'homeAndHome' | 'none'
 export const SERIES_STYLES: { key: SeriesStyle; label: string }[] = [
@@ -38,6 +38,7 @@ export interface ConfTournament {
   teams: number
   rounds: SeriesFormat[]   // from the first round
   reseed: boolean
+  mcintyre?: boolean       // with 8 teams: a McIntyre final eight (playoffs.ts)
   autoBid: boolean
   sites?: (string | null)[]   // by round: a neutral site's arena ('' unnamed), or null/missing for the better seed's rink
 }
@@ -57,7 +58,9 @@ export function confTournament(c: CollegeConference, size: number): ConfTourname
   const real = CONF_TOURNAMENTS[c.name]
   const held = size >= 2 && c.name !== 'Independents'
   const t = c.tournament ?? { on: held, teams: real?.teams ?? Math.min(8, size), rounds: real?.rounds.slice() ?? ['bo3', 'single', 'single', 'single'], reseed: true, autoBid: held, sites: real?.sites?.slice() ?? [] }
-  return { ...t, on: t.on && size >= 2, teams: Math.max(2, Math.min(size, t.teams)), rounds: t.rounds.slice(), sites: (t.sites ?? []).slice() }
+  const teams = Math.max(2, Math.min(size, t.teams)), mcintyre = !!t.mcintyre && teams === MCINTYRE_TEAMS, rounds = t.rounds.slice()
+  if (mcintyre) while (rounds.length < 4) rounds.push('single')
+  return { ...t, on: t.on && size >= 2, teams, mcintyre, rounds, sites: (t.sites ?? []).slice() }
 }
 export interface CollegeTournament {
   name: string

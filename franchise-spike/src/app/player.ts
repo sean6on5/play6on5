@@ -172,6 +172,8 @@ function loop(now = performance.now()) {
 
 // Plays (or shows) one game. Resolves with the final box score, or null if the player leaves.
 export async function playMatchup(rom: Uint8Array, m: Matchup, settings: LeagueSettings, onStatus: (s: string) => void): Promise<BoxScore | null> {
+  let noDifficulty = false   // the difficulty level couldn't go in this ROM
+  let goalies: [number, number] = [0, 0]   // SNES: who starts in goal
   current = m
   otChecked = false
   running = false
@@ -183,6 +185,9 @@ export async function playMatchup(rom: Uint8Array, m: Matchup, settings: LeagueS
   $<HTMLSelectElement>('speed').value = '1'
   if (m.league.platform === 'snes') {
     const built = buildSnesMatchupRom(rom, m.league.teams as SnesLeagueTeam[], { home: m.home, away: m.away, players: m.players === 2 ? 2 : m.players === 1 ? 1 : 0, settings, playoff: m.playoff, shootout: m.shootout, threeOnThree: m.threeOnThree, fourOnFour: m.fourOnFour, neutral: m.neutral, neutralLogo: m.neutralLogo, lightAtHome: m.lightAtHome, jerseys: m.jerseys }, m.league)
+    if (built.notes.length) console.info('Matchup notes:', built.notes)
+    goalies = built.goalies
+    noDifficulty = built.notes.some((n) => n.startsWith('Difficulty:'))
     // Widescreen (Sean 2026-12-14, on unless turned off): the ROM edits and the 384-wide picture.
     let gameRom = built.rom, wide = 0
     if (widescreenOn()) {
@@ -206,11 +211,12 @@ export async function playMatchup(rom: Uint8Array, m: Matchup, settings: LeagueS
   audio.resume()
   $('booting').textContent = 'Getting the game ready...'
   const boot = m.league.platform === 'snes'
-    ? await bootSnesMatchup(snes!, m.players === 2 ? 2 : m.players === 1 ? 1 : 0, () => new Promise((r) => setTimeout(r, 0)), !!m.shootout, !m.shootout)
+    ? await bootSnesMatchup(snes!, m.players === 2 ? 2 : m.players === 1 ? 1 : 0, () => new Promise((r) => setTimeout(r, 0)), !!m.shootout, !m.shootout, goalies)
     : await bootToMatchup(gen!, settings, { home: HOME_SLOT, away: AWAY_SLOT, players: m.players })
   $('booting').hidden = true
   // What to press goes with the buttons, below the game; a problem goes in the header.
   if (!boot.ok) onStatus(`Couldn't skip the menus (${boot.note}) Carry on from the game's menu.`)
+  else if (noDifficulty) onStatus("This season's hacks leave no room for the difficulty level, so the CPU plays at Original in this game.")
   else if (m.shootout) onStatus('Shootout! Five shooters each, then sudden death.')
   $('game-help').textContent = m.shootout ? 'Start pauses the shootout.'
     : m.league.platform === 'snes' ? 'Press Start to begin the game; in the game, Start pauses.' : 'Press Start to go through the matchup screens.'

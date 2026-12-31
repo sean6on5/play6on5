@@ -32,6 +32,8 @@ import { tradeContext, goingSalary, nextLimit, nextPayroll, roleOf, yearsLeft, t
 import { traitsOf, adjustment, expiringFor, valueScale, contractsNext, CONTRACT_LIMIT, keyOf, type ResignState, type Traits } from './nhl-resign'
 import { ageOnJuly1, quartile } from '../franchise/retirement'
 import { rolesOf } from '../franchise/expansion'
+import { roundPay } from '../franchise/trade-value'
+import { behindCurtain } from '../franchise/iron-curtain'
 
 type P = PoolPlayer & { pref?: string }
 export const FA_ROUNDS = 5, USER_OFFERS = 3
@@ -49,7 +51,6 @@ export interface FaState {
 }
 
 const rand = (s: string) => { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) } h ^= h >>> 15; h = Math.imul(h, 2246822507); h ^= h >>> 13; return ((h >>> 0) % 1000003) / 1000003 }
-const round25k = (x: number) => Math.max(25000, Math.round(x / 25000) * 25000)
 const idOf = (p: P) => `${p.name}|${p.bio?.born ?? ''}`
 
 // Everyone up for grabs: the players whose deals ended and weren't re-signed, and the free-agent pool.
@@ -67,7 +68,8 @@ export function startFa(f: Franchise, game: GameConfig, r: ResignState): FaState
     const p = (f.team(ref.key).players as unknown as P[]).find((x) => x.name === e.name) ?? (f.extra?.prospects[ref.key] ?? []).find((x) => x.name === e.name)
     if (p) add(p as P, ref.key, e.ovr, !e.ufa, e.years)
   }
-  for (const p of (f.extra?.freeAgentPool ?? []) as P[]) add(p, '', ctx.ovr(p as never), false, Math.max(1, Math.min(3, 33 - (p.bio?.age ?? 30))))
+  // (Soviet-bloc players stay home until 1989-90: iron-curtain.ts.)
+  for (const p of (f.extra?.freeAgentPool ?? []) as P[]) if (!behindCurtain(p, year)) add(p, '', ctx.ovr(p as never), false, Math.max(1, Math.min(3, 33 - (p.bio?.age ?? 30))))
   return { round: 1, players: out.sort((a, b) => b.market - a.market), offers: {}, signed: {}, madeThisRound: 0, log: [], done: false }
 }
 
@@ -188,7 +190,7 @@ export function standing(f: Franchise, ctx: TradeContext, fa: FaState, r: Resign
 // He still takes the best offer, so a CPU team paying more can beat it.
 export function askFrom(f: Franchise, ctx: TradeContext, fa: FaState, r: ResignState, p: FaPlayer, team: string, years = p.years): number {
   const seen = worth(f, ctx, fa, r, p, { team, salary: p.market, years, round: fa.round }) / p.market
-  return Math.max(25000, Math.ceil(thresholdOf(fa, p) / seen / 25000) * 25000)
+  return roundPay(thresholdOf(fa, p) / seen, true)
 }
 
 // The CPU teams' offers for the round.
@@ -209,7 +211,7 @@ function cpuOffers(f: Franchise, ctx: TradeContext, fa: FaState, r: ResignState,
     for (const { id, o } of openOffers(fa, team)) {
       if (made >= 2) break
       if (leading(f, ctx, fa, r, id, team) && o.round === fa.round) continue
-      const salary = round25k(o.salary * (1.05 + 0.05 * rnd()))
+      const salary = roundPay(o.salary * (1.05 + 0.05 * rnd()))
       if (canMake(f, ctx, fa, r, team, id, salary, o.years).ok && !canMake(f, ctx, fa, r, team, id, salary, o.years).over) { makeFaOffer(fa, team, id, salary, o.years, false); made++ }
       else pullFaOffer(fa, team, id)
     }
@@ -225,7 +227,7 @@ function cpuOffers(f: Franchise, ctx: TradeContext, fa: FaState, r: ResignState,
       if (!cands.length) break
       const p = cands[Math.floor(rnd() * cands.length)]
       const adj = adjustment(f, team, { name: p.name, bio: {} } as never, p.traits)
-      const salary = round25k(p.market * (1 + adj) * (0.95 + 0.15 * rnd()))
+      const salary = roundPay(p.market * (1 + adj) * (0.95 + 0.15 * rnd()))
       const can = canMake(f, ctx, fa, r, team, p.id, salary, p.years)
       if (!can.ok || can.over) continue
       makeFaOffer(fa, team, p.id, salary, p.years, false); made++; n[p.role]++
@@ -291,14 +293,14 @@ function nextRound(f: Franchise, fa: FaState) {
 // After the last round, an unsigned RFA's old team may sign him at his market value.
 export function canSignRfa(f: Franchise, ctx: TradeContext, fa: FaState, r: ResignState, p: FaPlayer): { ok: boolean; why?: string; over?: boolean } {
   if (!fa.done || fa.signed[p.id] || !p.rfa || !p.from) return { ok: false, why: 'He isn\'t available.' }
-  const salary = round25k(p.market), m = money(f, ctx, fa, r, p.from, { id: p.id, salary })
+  const salary = roundPay(p.market), m = money(f, ctx, fa, r, p.from, { id: p.id, salary })
   if (m.contracts > CONTRACT_LIMIT) return { ok: false, why: `That would take you past ${CONTRACT_LIMIT} contracts.` }
   if (m.pay > m.limit.limit) return m.limit.kind === 'cap' ? { ok: false, why: 'That would put you over next season\'s cap.' } : { ok: true, over: true }
   return { ok: true }
 }
 export function signRfa(f: Franchise, fa: FaState, p: FaPlayer) {
-  fa.signed[p.id] = { team: p.from, salary: round25k(p.market), years: p.years, round: FA_ROUNDS + 1, picks: [] }
-  fa.log.push(`${p.name} re-signs with ${p.from} at his market value: ${round25k(p.market)} x ${p.years}`)
+  fa.signed[p.id] = { team: p.from, salary: roundPay(p.market), years: p.years, round: FA_ROUNDS + 1, picks: [] }
+  fa.log.push(`${p.name} re-signs with ${p.from} at his market value: ${roundPay(p.market)} x ${p.years}`)
 }
 
 // After the last round: the CPU teams sign their unsigned RFAs they want (under 25, or he'd make the

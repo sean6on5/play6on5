@@ -18,7 +18,7 @@
 // intl-pools.ts: every country's best players outside the NHL), by FHM's first nationality.
 import type { Schedule, ScheduledGame } from './schedule'
 import { newSeason, type Season, type GameResult, type TiedGames } from './season'
-import { countryOf, type WjcPlayer } from './wjc'
+import { countryOf, mcintyrePairs, type WjcPlayer } from './wjc'
 
 // ------------------------------------------------------------------ countries
 // Each country, the FHM nationalities its players have, and the years it played as itself.
@@ -59,6 +59,8 @@ export const isEligibleFor = (p: WjcPlayer, code: string) => !!p.bio?.nationalit
 //               finals across, a final
 //   groups5-qf  two groups of five; the top four of each to quarter-finals (A1 v B4, A2 v B3, B1 v
 //               A4, B2 v A3), semi-finals, a final
+//   groups2-mcintyre, groups5-mcintyre  two groups of four (everyone) or five (the top four of
+//               each), ranked 1 to 8, then a McIntyre final eight (Sean 2026-12-31; playoffs.ts)
 //   groups2-sf  two groups; the top two of each to semi-finals (1A v 2B, 1B v 2A), a final
 //   oly1998     a preliminary round (groups A and B; their winners go on) and a final round
 //               (groups C and D), all of which go to quarter-finals (C1 v D4, C2 v D3, ...),
@@ -67,11 +69,13 @@ export const isEligibleFor = (p: WjcPlayer, code: string) => !!p.bio?.nationalit
 //   oly2010     three groups of four, ranked 1 to 12; the top four to the quarter-finals, 5 to 12
 //               play qualification games (5 v 12, ...); quarter-finals 1 v 8/9, 2 v 7/10, ...
 //               (2010, 2014, 2026)
-export type FormatKey = 'groups5-qf' | 'series' | 'final3' | 'final1' | 'sf-final1' | 'sf-final3' | 'wch1996' | 'wch2004' | 'groups2-sf' | 'oly1998' | 'oly2006' | 'oly2010'
+export type FormatKey = 'groups2-mcintyre' | 'groups5-mcintyre' | 'groups5-qf' | 'series' | 'final3' | 'final1' | 'sf-final1' | 'sf-final3' | 'wch1996' | 'wch2004' | 'groups2-sf' | 'oly1998' | 'oly2006' | 'oly2010'
 export interface FormatInfo { key: FormatKey; label: string; groups: number[]; customizable: boolean }
 export const FORMATS: FormatInfo[] = [
   { key: 'groups2-sf', label: 'Two groups of four, semi-finals and a final (8 countries)', groups: [4, 4], customizable: true },
   { key: 'groups5-qf', label: 'Two groups of five, quarter-finals, semi-finals and a final (10 countries)', groups: [5, 5], customizable: true },
+  { key: 'groups2-mcintyre', label: 'Two groups of four, everyone to a McIntyre final eight (8)', groups: [4, 4], customizable: true },
+  { key: 'groups5-mcintyre', label: 'Two groups of five, the top eight to a McIntyre final eight (10)', groups: [5, 5], customizable: true },
   { key: 'oly2010', label: 'Olympic: three groups of four, qualification games, quarter-finals, medal games (12)', groups: [4, 4, 4], customizable: true },
   { key: 'wch2004', label: 'Two groups of four, everyone to the quarter-finals, a final (8)', groups: [4, 4], customizable: true },
   { key: 'oly2006', label: 'Olympic: two groups of six, quarter-finals, medal games (12)', groups: [6, 6], customizable: true },
@@ -234,7 +238,11 @@ export interface Intl extends IntlEvent {
 }
 // Each round's days after the groups (days after the groups' last day).
 interface Ko { round: string; after: number }
+const MCINTYRE: Ko[] = [{ round: 'Qualifying round', after: 2 }, { round: 'Elimination round', after: 4 }, { round: 'Semi-final', after: 6 }, { round: 'Final', after: 8 }]
+export const isMcIntyre = (f: FormatKey) => f === 'groups2-mcintyre' || f === 'groups5-mcintyre'
 const KO: Record<FormatKey, Ko[]> = {
+  'groups2-mcintyre': MCINTYRE,
+  'groups5-mcintyre': MCINTYRE,
   series: [],
   final3: [{ round: 'Final', after: 2 }],
   final1: [{ round: 'Final', after: 3 }],
@@ -251,7 +259,7 @@ const KO: Record<FormatKey, Ko[]> = {
 const BEST_OF_3 = new Set<FormatKey>(['final3', 'sf-final3', 'wch1996'])
 // A format's knockout rounds, in order, and how many matchups each has.
 export const koRounds = (f: FormatKey): { round: string; matchups: number }[] =>
-  KO[f].map(({ round }) => ({ round, matchups: round === 'Qualification game' ? 4 : round === 'Quarter-final' ? (f === 'wch1996' ? 2 : 4) : round === 'Semi-final' ? 2 : 1 }))
+  KO[f].map(({ round }) => ({ round, matchups: round === 'Qualification game' || round === 'Qualifying round' ? 4 : round === 'Elimination round' ? 2 : round === 'Quarter-final' ? (f === 'wch1996' ? 2 : 4) : round === 'Semi-final' ? 2 : 1 }))
 
 // A round robin's rounds (the circle method): each a list of [home, away] places; a bye for an odd number.
 function roundRobin(n: number): [number, number][][] {
@@ -270,7 +278,7 @@ function roundRobin(n: number): [number, number][][] {
 // The group stage's days: a group's rounds on alternate days (four-team groups: every other day,
 // two groups sharing the days). The Olympics of 1998 and 2002: the preliminary round, then the final round.
 function groupDays(e: IntlEvent): string[][] {
-  const per = e.format === 'oly2006' || e.format === 'final1' || e.format === 'groups5-qf' ? 1 : 2
+  const per = e.format === 'oly2006' || e.format === 'final1' || e.format === 'groups5-qf' || e.format === 'groups5-mcintyre' ? 1 : 2
   if (e.format === 'series') return [[0, 2, 4, 6, 20, 22, 24, 26].map((d) => addDays(e.start, d))]
   if (e.format === 'oly1998') {
     const pre = [0, 2, 4].map((d) => addDays(e.start, d)), fin = [6, 7, 9].map((d) => addDays(e.start, d))
@@ -439,6 +447,21 @@ export function advanceIntl(t: Intl): boolean {
     if (sf === 'added') return true
     if (!sf) return false
     const order = ranking(t, [0, 1]), w = idsOf(t, 'Semi-final').map((id) => winnerOf(t, id)).sort((x, y) => order.indexOf(x) - order.indexOf(y))
+    return final(w[0], w[1], 1) || progressed()
+  }
+  if (isMcIntyre(f)) {
+    const order = ranking(t, [0, 1]).slice(0, 8), byRank = (x: string, y: string) => order.indexOf(x) - order.indexOf(y)
+    const q = single('Qualifying round', [[order[0], order[7]], [order[1], order[6]], [order[2], order[5]], [order[3], order[4]]])
+    if (q === 'added') return true
+    if (!q) return false
+    const { late, through } = mcintyrePairs(q, idsOf(t, 'Qualifying round').map((id) => loserOf(t, id)), byRank)
+    const el = single('Elimination round', late)
+    if (el === 'added') return true
+    if (!el) return false
+    const sf = single('Semi-final', [[through[0], el[0]], [through[1], el[1]]])
+    if (sf === 'added') return true
+    if (!sf) return false
+    const w = sf.slice().sort(byRank)
     return final(w[0], w[1], 1) || progressed()
   }
   if (f === 'groups5-qf') {

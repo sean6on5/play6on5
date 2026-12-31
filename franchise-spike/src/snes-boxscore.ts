@@ -15,6 +15,7 @@ export const SNES_RAM = {
   GMODE: 0x15D4,          // game mode flags
   INTERMISSION: 0x1A10,   // 1 during an intermission
   SFLAGS: 0x15D8,         // bit 0: paused
+  GOALIE: 0x17AA,         // each team's goalie in the game (home, away), from 0; $FFxx: pulled
   TEAM: 0x1CE0,           // ROM team place of each team struct (home, away)
   SCORE_SUM_BYTES: 0x7E313A, SCORE_SUM: 0x7E313C,
   PLAYER_STATE: 0x1852,   // per roster player (home 26, then away 26): $FFFF on the ice

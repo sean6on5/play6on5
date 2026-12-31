@@ -20,7 +20,9 @@ import { HISTORIC, nationName, isEligibleFor, defaultCountries, nationsIn, type 
 import { realRoster, matchNames } from '../franchise/intl-rosters'
 import { seasonOfEvent } from './tournament-mode'
 import { intlPoolFor } from './intl-pool'
+import { realWjc, wjcEligible, wjcPresetPool, wjcRoster } from './wjc-pool'
 import { countryEdit } from './country-looks'
+import type { NeutralLogo } from '../neutral-ice-logos'
 
 // ------------------------------------------------------------------ International
 // A tournament as Play Now's "season": intl:<event id>, or intl:now (2026-27 rosters).
@@ -38,6 +40,16 @@ export const isIntlId = (id: string) => id.startsWith('intl:') || id.startsWith(
 export const pnIntlOf = (id: string) => [...PN_INTL, ...PN_WJC].find((x) => x.id === id)
 // How a side's season reads in a title: 1987 Canada Cup's "1987", 2026-27's "2026-27".
 export const pnIntlShort = (id: string) => { const x = pnIntlOf(id); return x?.event ? String(x.event.year) : x?.wjc ? `${x.season} World Juniors` : (x?.season ?? '') }
+
+// Centre ice in a Play Now game between countries (Sean 2026-12-31): the Olympic rings when both are
+// Olympic teams, the IIHF's for the World Juniors, else the 6on5 logo (Canada Cup, World Cup, Summit
+// Series, 4 Nations, 2026-27's teams, or teams from two kinds of event). None for clubs: the home rink's own.
+export function pnNeutralLogo(away: string, home: string): NeutralLogo | undefined {
+  if (!isIntlId(away) || !isIntlId(home)) return undefined
+  const [a, h] = [pnIntlOf(away), pnIntlOf(home)]
+  if (a?.wjc && h?.wjc) return 'iihf'
+  return a?.event?.kind === 'olympics' && h?.event?.kind === 'olympics' ? 'olympics' : 'generic'
+}
 
 // Everyone in a season (the NHL's players with their clubs, then its international pool), cached.
 const everyoneCache = new Map<string, Promise<WjcPlayer[]>>()
@@ -62,8 +74,6 @@ function everyone(season: string, load: (id: string) => Promise<League>): Promis
 // A country's roster: the real one where the tournament has it (the best by overall kept to the
 // roster's limits, then the best available for any place it's short of), else the best available.
 // The World Juniors pool (FHM's juniors and Europeans), then the NHL's and college's own players.
-const wjcPools = new Map<string, Promise<WjcPlayer[]>>()
-const wjcPool = (season: string) => { let p = wjcPools.get(season); if (!p) { p = fetch(`presets/wjc-${season}/pool.json`).then((r) => r.json()).then((d) => d.players as WjcPlayer[]).catch(() => []); wjcPools.set(season, p) } return p }
 const juniorsCache = new Map<string, Promise<WjcPlayer[]>>()
 function juniors(season: string, load: (id: string) => Promise<League>): Promise<WjcPlayer[]> {
   let got = juniorsCache.get(season)
@@ -79,7 +89,7 @@ function juniors(season: string, load: (id: string) => Promise<League>): Promise
         }
       }
       const ids = new Set(list.map((p) => p.bio?.fhmId).filter((x) => x !== undefined)), names = new Set(list.map((p) => p.name))
-      return [...list, ...(await wjcPool(season)).filter((p) => !ids.has(p.bio?.fhmId as number) && !names.has(p.name))]
+      return [...list, ...(await wjcPresetPool(season)).filter((p) => !ids.has(p.bio?.fhmId as number) && !names.has(p.name))]
     })()
     juniorsCache.set(season, got)
   }
@@ -87,8 +97,12 @@ function juniors(season: string, load: (id: string) => Promise<League>): Promise
 }
 
 async function countryRoster(x: PnIntl, code: string, load: (id: string) => Promise<League>, game: GameConfig): Promise<WjcPlayer[]> {
-  // World Juniors: the best case, everyone eligible (born in the right years), wherever they play.
-  if (x.wjc) return defaultRoster((await juniors(x.season, load)).filter((p) => isEligible(p, countryOf(code), x.year)), game)
+  // World Juniors: the real roster; for a country without one, the best of everyone
+  // eligible (born in the right years), wherever they play.
+  if (x.wjc) {
+    const real = await realWjc(x.season)
+    return wjcRoster(wjcEligible(await juniors(x.season, load), code, real, (p) => isEligible(p, countryOf(code), x.year)), code, real, game)
+  }
   const all = await everyone(x.season, load)
   const nhlOnly = !!x.event?.nhlOnly?.includes(code)
   const eligible = all.filter((p) => (!nhlOnly || p.club) && isEligibleFor(p, code))

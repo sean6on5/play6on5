@@ -150,7 +150,7 @@
  			/* Renderer wrote directly into the frontend's buffer; just
 --- a/src/ppu.c	2026-12-15 00:27:03.769175378 +0000
 +++ b/src/ppu.c	2026-12-15 01:50:52.145311734 +0000
-@@ -2749,6 +2749,213 @@
+@@ -2749,6 +2749,221 @@
  
  void S9xApplyRenderUpdates(size_t upto);
  
@@ -283,7 +283,15 @@
 +            side.OBJ = ws_obj;
 +            /* The backdrop shows through a widened layer (the ice is backdrop colour): black only
 +               where no layer on the main screen is widened (menus, the pause view). */
-+            side.ScreenColors = (span->FillRAM[0x2c] & 0x0f & ~hide) ? span->ScreenColors : ws_pal;
++            if (!(span->FillRAM[0x2c] & 0x0f & ~hide))
++            {
++               /* Black bars: sprites end at the edge of the picture too (the intermission Zamboni). */
++               side.FillRAM[0x2c] &= ~0x10;
++               side.FillRAM[0x2d] &= ~0x10;
++               side.ScreenColors = ws_pal;
++            }
++            else
++               side.ScreenColors = span->ScreenColors;
 +         }
 +         S9xCurRenderRegs = &side;
 +         S9xRenderSpan();
@@ -364,7 +372,7 @@
  #if defined(HAVE_THREADS)
  static void S9xRenderThread(void *unused)
  {
-@@ -2793,7 +3000,7 @@
+@@ -2793,7 +3008,7 @@
  
        S9xCurRenderRegs = &span_queue[drawn % S9X_SPAN_QUEUE];
        S9xApplyRenderUpdates(S9xCurRenderRegs->UpdateAt);
@@ -373,7 +381,7 @@
  
        retro_atomic_store_release_size(&rt_drawn, drawn + 1);
  
-@@ -2919,7 +3126,7 @@
+@@ -2919,7 +3134,7 @@
     {
        S9xCurRenderRegs = &span_queue[span_drawn % S9X_SPAN_QUEUE];
        S9xApplyRenderUpdates(S9xCurRenderRegs->UpdateAt);

@@ -28,7 +28,7 @@ import type { GameConfig } from '../../../NOSE4Web Source/src/core/games'
 import type { Franchise } from './franchise'
 import { ufaAtEnd, type PoolPlayer } from './bio'
 import { tradeContext, tvOf, goingSalary, nextLimit, nextPayroll, roleOf, yearsLeft, nhlContract, type TradeContext } from './trades'
-import { tradeValue, PRIME_START_NHL } from '../franchise/trade-value'
+import { roundPay, tradeValue, PRIME_START_NHL } from '../franchise/trade-value'
 import { ageOnJuly1 } from '../franchise/retirement'
 import { marketOfTeam } from '../franchise/cap'
 import { nearHome } from '../franchise/regions'
@@ -55,7 +55,6 @@ export const keyOf = (team: string, name: string) => `${team}|${name}`
 
 // Stable random numbers for a player (the same on every load): [0, 1).
 const rand = (s: string) => { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) } h ^= h >>> 15; h = Math.imul(h, 2246822507); h ^= h >>> 13; return ((h >>> 0) % 1000003) / 1000003 }
-const round25k = (x: number) => Math.max(25000, Math.round(x / 25000) * 25000)
 
 export const PATIENCE = ['', 'Not much', 'Some', 'Open to negotiation']
 export const REPLY_TEXT: Record<Reply, string> = { signed: 'Signed', close: "We're close", apart: "We're still apart", insult: "That's not a serious offer" }
@@ -116,7 +115,7 @@ export function expiringFor(ctx: TradeContext, team: string, scale = valueScale(
     const id = `${year}|${p.name}|${p.bio?.born ?? ''}`
     const market = goingSalary(ctx, p as never) * (ufa ? 1 : 0.9)
     const traits = traitsOf(p, age), adjust = adjustment(f, team, p, traits)
-    const ask = round25k(market * (1 + 0.25 * rand(id + 'ask')) * (1 + adjust))
+    const ask = roundPay(market * (1 + 0.25 * rand(id + 'ask')) * (1 + adjust))
     const r = rand(id + 'pat'), patience = r < 0.1 ? 1 : r < 0.2 ? 2 : 3
     out.push({ name: p.name, team, where, role: roleOf(p as never), pos: String(p.bio?.position ?? roleOf(p as never)), age, ovr: ctx.ovr(p as never), ufa, value: v, salary: Number(p.bio?.contract?.salary ?? 0), market, ask, years: termFor(age, ufa, s), patience, traits, adjust })
   }
@@ -199,13 +198,13 @@ export function cpuResign(f: Franchise, game: GameConfig, r: ResignState, rnd: (
     for (const e of list) {
       const k = keyOf(e.team, e.name)
       if (!wanted(e)) { r.released[k] = true; continue }
-      let salary = round25k(e.market * (1 + e.adjust) * (0.9 + 0.15 * rnd()))
+      let salary = roundPay(e.market * (1 + e.adjust) * (0.9 + 0.15 * rnd()))
       while (open(r, e)) {
         const can = canOffer(ctx, r, e, salary, budget)
         if (!can.ok || can.over) break
         const reply = makeOffer(f, r, e, salary, e.years)
         if (reply === 'signed') { kept.push({ role: e.role, ovr: e.ovr }); break }
-        salary = Math.min(e.ask, round25k(salary * (reply === 'close' ? 1.04 : reply === 'apart' ? 1.1 : 1.18)))
+        salary = Math.min(e.ask, roundPay(salary * (reply === 'close' ? 1.04 : reply === 'apart' ? 1.1 : 1.18)))
       }
       if (!r.signed[k]) r.released[k] = true
     }

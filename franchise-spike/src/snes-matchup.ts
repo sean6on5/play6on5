@@ -8,6 +8,7 @@ import { goalieCount, type Team } from '../../NOSE4Web Source/src/core/team'
 import { applySnesHacks, detectSnesHacks } from '../../NOSE4Web Source/src/core/sneshacks'
 import { DIFFICULTIES, FIGHTING_VALUE, type LeagueSettings } from './league'
 import { withDifficulty } from './matchup-rom'
+import { withRomBot } from './snes-rom-bot'
 import { withSnesBlockColours } from '../../NOSE4Web Source/src/core/snesblockcolours'
 import { NEUTRAL_ICE, NEUTRAL_ICE_IMAGES, NEUTRAL_ICE_RGB, type NeutralLogo } from './neutral-ice-logos'
 import { NO_SNES_PICTURE_EDITS, snesCentreIce, snesCentreIceFromImage, withSnesCentreIceColours } from '../../NOSE4Web Source/src/core/snespictures'
@@ -68,8 +69,12 @@ export interface SnesMatchup {
   rom: Uint8Array
   project: RomProject
   slots: [number, number]   // the ROM places the home and visiting teams are in
+  goalies: [number, number] // who starts in goal for each, from 0 (for bootSnesMatchup)
   notes: string[]
 }
+
+// A team's starting goalie, from 0: Scoring 1's, as in simmed games.
+const startsInGoal = (t: Team) => { const g = t.lines[1]?.[0] || t.lines[0]?.[0] || 1; return g <= goalieCount(t) ? g - 1 : 0 }
 
 // SNES Game Setup's values for League Settings (the Genesis's run in other orders).
 const LINE_CHANGES = [1, 0, 2]      // ours: On, Off, Auto -> SNES: Off 0, On 1, Automatic 2
@@ -118,7 +123,7 @@ export function buildSnesMatchupRom(base: Uint8Array, teams: SnesLeagueTeam[], o
     }
   }
 
-  // The two teams, made harder or easier where a person plays the CPU.
+  // The two teams, their ratings moved by the handicap where a person plays the CPU.
   const d = DIFFICULTIES.find((x) => x.key === opt.settings.difficulty) ?? DIFFICULTIES[1]
   const user = opt.players === 1 ? opt.home : opt.players === 2 ? opt.away : -1
   const dress = (n: number, slot: number): Team => {
@@ -274,5 +279,9 @@ export function buildSnesMatchupRom(base: Uint8Array, teams: SnesLeagueTeam[], o
   set('Fighting', FIGHTING_VALUE[opt.settings.fighting ?? 'on'])   // League Settings (Sean 2026-11-24)
   p = { ...p, settings }
 
-  return { rom: buildRom(p), project: p, slots: [hs, as], notes }
+  // Difficulty: the bot plays the CPU's team, where a person plays the CPU.
+  let rom = buildRom(p)
+  if (user >= 0) try { rom = withRomBot(rom, opt.settings.cpuLevel ?? 'original') } catch (e) { notes.push(`Difficulty: ${(e as Error).message}`) }
+
+  return { rom, project: p, slots: [hs, as], goalies: [startsInGoal(teams[opt.home]), startsInGoal(teams[opt.away])], notes }
 }

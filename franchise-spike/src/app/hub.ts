@@ -11,7 +11,7 @@ import { BannerMaker, SnesBannerMaker } from './banners'
 import { ask, tell } from './ask'
 import { poll } from '../franchise/rankings'
 import { teamAxes } from './team-spider'
-import { startPlayoffs, roundName, roundFormat, seriesFormat, seriesState, playoffLabel, NEUTRAL_SITE, SERIES_FORMATS, type Playoffs, type Series } from '../franchise/playoffs'
+import { startPlayoffs, roundName, totalRounds, isEliminated, LEAGUE, roundFormat, seriesFormat, seriesState, playoffLabel, NEUTRAL_SITE, SERIES_FORMATS, type Playoffs, type Series } from '../franchise/playoffs'
 import { renderHacksPage } from './hacks-page'
 import { renderTeamsPage, renderDraftPage } from './teams-page'
 import { renderPoolsPage } from './pools-page'
@@ -39,6 +39,7 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 const collegeRound = (r: string) => ({ Semifinals: 'Semi-Final', Quarterfinals: 'Quarterfinal', 'First round': 'First Round', 'Second round': 'Second Round' } as Record<string, string>)[r] ?? r
 export const eventLabel = (e: string) => e.replace(/ (semifinal|final|third place)$/, (_, r: string) => ` - ${({ semifinal: 'Semi-Final', final: 'Final', 'third place': 'Third Place' } as Record<string, string>)[r]}`)
 
+const MCINTYRE_NOTE = 'McIntyre final eight: the two best-ranked first-round winners skip the second round, and the two best-ranked losers get another chance in it. First-round winners have home ice until the final.'
 export type Tab = 'today' | 'schedule' | 'stats' | 'playoffs' | 'rankings' | 'team' | 'settings'
 // The Settings tab's pages: League (League Settings, Controls, Season) and Team (the Team editor);
 // Hacks (hacks-page.ts); while a season is being set up, Schedule and Alignment too (setup-pages.ts).
@@ -475,7 +476,7 @@ export class Hub {
       const po = f.playoffs
       // Out only once a series has gone against you (Sean 2026-12-03): a team that won its last one and
       // waits for its next opponent is still in.
-      const out = po && !po.champion && po.rounds.flat().some((x) => x.teams.includes(f.user.key) && x.winner && x.winner !== f.user.key)
+      const out = po && !po.champion && isEliminated(po, f.user.key)
       const msg = po?.champion === f.user.key ? 'Champions! Your team won it all.'
         : po?.champion ? `The season is over: ${esc(f.name(po.champion))} won the championship.`
         : po && !po.rounds.flat().some((x) => x.teams.includes(f.user.key)) ? `Your team missed the ${f.isCollege ? 'national tournament' : 'playoffs'}.`
@@ -771,7 +772,7 @@ export class Hub {
     const mine = po.rounds.flat().filter((s) => s.teams.includes(me.key))
     if (!mine.length) return `Your team didn't make the ${esc(me.conference)} tournament. ${wait}`
     if (po.champion === me.key) return `${esc(me.conference)} champions! ${wait}`
-    if (mine.some((s) => s.winner && s.winner !== me.key)) return `Your team is out of the ${esc(me.conference)} tournament. ${wait}`
+    if (isEliminated(po, me.key)) return `Your team is out of the ${esc(me.conference)} tournament. ${wait}`
     return 'Your team is awaiting the results of other games.'
   }
 
@@ -872,8 +873,8 @@ export class Hub {
     const f = this.f
     if (f.isCollege && f.collegeRules) return this.collegePostseasonHtml()
     let po: Playoffs | undefined = f.playoffs, preview = false
-    if (!po) { po = { ...startPlayoffs(f.standings(), f.structure, f.playoffRules.format, f.playoffRules.reseed, f.playoffRules.rounds, f.playoffRules.teams), sites: f.playoffRules.sites }; preview = true }
-    const head = `<h2>Playoffs</h2><p class="note">${esc(playoffLabel(po.format, po.teams))}${po.reseed ? ', re-seeded each round' : ''}. Home ice to the better regular season.${
+    if (!po) { po = { ...startPlayoffs(f.standings(), f.structure, f.playoffRules.format, f.playoffRules.reseed, f.playoffRules.rounds, f.playoffRules.teams, f.playoffRules.mcintyre), sites: f.playoffRules.sites }; preview = true }
+    const head = `<h2>Playoffs</h2><p class="note">${esc(playoffLabel(po.format, po.teams))}${po.reseed ? ', re-seeded each round' : ''}. ${po.mcintyre ? MCINTYRE_NOTE : 'Home ice to the better regular season.'}${
       preview ? ' The format and number of teams can be changed in Settings > League until the playoffs start.' : ''}</p>`
     if (po.error) return `${head}<div class="box"><p>These playoffs can't be held with this league: ${esc(po.error)} Pick another format in Settings.</p></div>`
     return `${head}<div class="box">${preview ? '<h3>If the playoffs started today</h3>' : ''}${this.bracketHtml(po, preview)}</div>`
@@ -889,9 +890,9 @@ export class Hub {
       const bid = t.autoBid ? (t.on ? 'Its champion gets an auto-bid.' : 'No tournament: its regular-season champion gets an auto-bid.') : 'No auto-bid.'
       if (!t.on) return `<div class="box"><h3>${esc(name)}</h3><p class="note">${bid}</p></div>`
       let po = f.save.confTournaments?.[name], preview = false
-      if (!po) { po = { ...startPlayoffs(f.conferenceStandings(name), f.structure, 'league16', t.reseed, t.rounds, t.teams), sites: t.sites }; preview = true }
-      const n = Math.max(1, Math.round(Math.log2((po.rounds[0]?.length ?? 1) * 2)))
-      const what = `${t.teams === size ? `All ${size} teams` : `Top ${t.teams} of ${size}`} by conference record${t.reseed ? ', re-seeded each round' : ''}; ${rounds(t.rounds.slice(0, n)).map((r, i) => `${r}${typeof t.sites?.[i] === 'string' ? ` at ${esc(t.sites[i] || NEUTRAL_SITE)}` : ''}`).join(', then ')}. ${bid}`
+      if (!po) { po = { ...startPlayoffs(f.conferenceStandings(name), f.structure, 'league16', t.reseed, t.rounds, t.teams, t.mcintyre), sites: t.sites }; preview = true }
+      const n = Math.max(1, totalRounds(po))
+      const what = `${t.teams === size ? `All ${size} teams` : `Top ${t.teams} of ${size}`} by conference record${t.mcintyre ? ', a McIntyre final eight' : t.reseed ? ', re-seeded each round' : ''}; ${rounds(t.rounds.slice(0, n)).map((r, i) => `${r}${typeof t.sites?.[i] === 'string' ? ` at ${esc(t.sites[i] || NEUTRAL_SITE)}` : ''}`).join(', then ')}. ${bid}`
       return `<div class="box"><h3>${esc(name)} tournament</h3><p class="note">${what}</p>
         ${po.error ? `<p class="error">${esc(po.error)}</p>` : `${preview ? '<h4>If it started today</h4>' : ''}${this.bracketHtml(po, preview)}`}</div>`
     }).join('')
@@ -904,12 +905,13 @@ export class Hub {
     let po = f.playoffs, preview = false
     const field = f.nationalField()
     if (!po) {
-      po = startPlayoffs(field.rows, f.structure, 'league16', f.playoffRules.reseed, f.playoffRules.rounds, field.rows.length)
+      po = startPlayoffs(field.rows, f.structure, 'league16', f.playoffRules.reseed, f.playoffRules.rounds, field.rows.length, f.playoffRules.mcintyre)
       po.bids = field.bids.map((b) => b.key); po.sites = f.playoffRules.sites; preview = true
+      if (f.playoffRules.clarkson) po.clarkson = field.byes
     }
     const nBids = po.bids?.length ?? 0
     const national = `<div class="box"><h3>National tournament</h3>
-      <p class="note">${po.rounds[0] ? `${po.teams ?? field.rows.length} teams` : ''}: ${nBids} auto-bid${nBids === 1 ? '' : 's'} (marked *), the rest the best by KRACH (Stats > League > Rankings), and the field ranked 1-${po.teams ?? field.rows.length} by KRACH, kept apart by conference: in each quarter of the bracket, its region, the field's top four are the 1 seeds, the next four the 2 seeds, and so on. Its size and each round's games are under Settings > League.${field.cut.length && preview ? ` More auto-bids than places: ${field.cut.map((k) => esc(f.name(k))).join(', ')} would miss out.` : ''}</p>
+      <p class="note">${po.rounds[0] ? `${po.teams ?? field.rows.length} teams` : ''}: ${nBids} auto-bid${nBids === 1 ? '' : 's'} (marked *), the rest the best by KRACH (Stats > League > Rankings), and the field ranked 1-${po.teams ?? field.rows.length} by KRACH, kept apart by conference${po.mcintyre ? `. ${MCINTYRE_NOTE}` : ": in each quarter of the bracket, its region, the field's top four are the 1 seeds, the next four the 2 seeds, and so on."}${po.clarkson ? ` Clarkson rule: ${po.clarkson.length ? `${po.clarkson.map((k) => esc(f.name(k))).join(', ')} won both ${po.clarkson.length > 1 ? 'their conferences\'' : 'its conference\'s'} regular season and tournament and ${po.clarkson.length > 1 ? 'have' : 'has'} a first-round bye.` : 'a team that wins both its conference\'s regular season and its tournament gets a first-round bye.'}` : ''} Its size and each round's games are under Settings > League.${field.cut.length && preview ? ` More auto-bids than places: ${field.cut.map((k) => esc(f.name(k))).join(', ')} would miss out.` : ''}</p>
       ${po.error ? `<p class="error">${esc(po.error)}</p>` : `${preview ? `<h4>${f.save.confTournaments ? 'Once the conference tournaments are over' : 'If it started today'}</h4>` : ''}${this.bracketHtml(po, preview, true)}`}</div>`
     // The first four out: as the field stands now, or as it was picked.
     const k = f.krach(), place = new Map(k.map((x, i) => [x.key, i + 1]))
@@ -974,8 +976,8 @@ export class Hub {
     // The national tournament (Sean 2026-11-25): seeds shown 1-4 within each quarter of the bracket
     // (its region), as the NCAA shows them: the field's 1-4 are 1 seeds, 5-8 2 seeds, and so on.
     const size = po.teams ?? po.rounds[0]?.reduce((n, s) => n + (s.bye ? 1 : 2), 0) ?? 0
-    const inRegion = (regional || (f.isCollege && po === f.save.playoffs)) && size >= 8 && size % 4 === 0
-    const seedText = (seed: string) => { const n = Number(seed); return inRegion && n > 0 ? String(Math.ceil(n / (size / 4))) : seed }
+    const inRegion = (regional || (f.isCollege && po === f.save.playoffs)) && size >= 8 && !po.mcintyre
+    const seedText = (seed: string) => { const n = Number(seed); return inRegion && n > 0 ? String(Math.ceil(n / 4)) : seed }
     const seriesBox = (s: Series) => {
       if (s.bye) return `<div class="series bye"><div class="sr won${s.teams[0] === f.user.key ? ' mine' : ''}"><span class="seed">${esc(seedText(s.seeds[0]))}${po.bids?.includes(s.teams[0]) ? '*' : ''}</span>${this.teamTag(s.teams[0])}<b class="wins"></b></div><div class="sr"><span class="seed"></span><span class="note">Bye</span></div></div>`
       const agg = seriesFormat(s) === 'aggregate', single = seriesFormat(s) === 'single'
@@ -988,7 +990,7 @@ export class Hub {
       }
       return `<div class="series">${row(0)}${row(1)}</div>`
     }
-    const total = Math.round(Math.log2(po.rounds[0].length * 2))
+    const total = totalRounds(po)
     const empty = '<div class="series tbd"><div class="sr"><span class="seed"></span>-</div><div class="sr"><span class="seed"></span>-</div></div>'
     const roundSeries = (r: number) => {
       const got = po.rounds[r - 1]?.map(seriesBox) ?? []
@@ -999,6 +1001,30 @@ export class Hub {
     const siteOf = (r: number) => { const s = po.sites?.[r - 1]; return typeof s === 'string' ? ` - ${esc(s || 'neutral site')}` : '' }
     const title = (r: number) => `<h4>${roundName(po, r)}<span class="rf">${short[roundFormat(po, r)]}${siteOf(r)}</span></h4>`
     const col = (r: number, list: string[], cls = 'round') => `<div class="${cls}">${title(r)}${list.join('')}</div>`
+    if (po.mcintyre) {
+      // Teams cross over, so not drawn from both ends: each group's four rounds left to right, then
+      // (conferences, divisions) the rounds between the groups' winners.
+      const groups = [...new Set(po.rounds[0].map((s) => s.group))], WANT = [4, 4, 2, 1]
+      const champ = po.champion ? `<h4>Champion</h4><div class="series champ"><div class="sr won">${this.teamTag(po.champion)}</div></div>` : ''
+      const rows = groups.map((g, gi) => {
+        const cols = WANT.map((want, i) => {
+          const got = (po.rounds[i] ?? []).filter((s) => s.group === g).map(seriesBox)
+          const list = [...got, ...Array(Math.max(0, want - got.length)).fill(empty)]
+          const last = i === 3 && groups.length === 1
+          return `<div class="round${i === 3 ? ' final' : ''}">${title(i + 1)}${list.join('')}${last ? champ : ''}</div>`
+        })
+        return `${g === LEAGUE ? '' : `<h4${gi ? ' class="mc-group"' : ''}>${esc(g)}</h4>`}<div class="bracket mcintyre">${cols.join('')}</div>`
+      })
+      if (groups.length > 1) {
+        const cols: string[] = []
+        for (let r = 5; r <= total; r++) {
+          const got = (po.rounds[r - 1] ?? []).map(seriesBox), want = groups.length / 2 ** (r - 4)
+          cols.push(`<div class="round final">${title(r)}${[...got, ...Array(Math.max(0, want - got.length)).fill(empty)].join('')}${r === total ? champ : ''}</div>`)
+        }
+        rows.push(`<div class="bracket mcintyre mc-group">${cols.join('')}</div>`)
+      }
+      return rows.join('')
+    }
     const left: string[] = [], right: string[] = []
     for (let r = 1; r < total; r++) {
       const all = roundSeries(r), half = all.length / 2
@@ -1049,7 +1075,7 @@ export class Hub {
         const what = po === conf ? `the ${conference} tournament` : f.isCollege ? 'the national tournament' : 'the playoffs'
         const lastS = po?.rounds.flat().filter((x) => x.teams.includes(key)).at(-1)
         const where = !po || !lastS ? `Missed ${what}` : po.champion === key ? (po === conf ? `${conference} champions` : 'Champions')
-          : lastS.winner && lastS.winner !== key ? `Out in ${what}'s ${roundName(po, lastS.round).toLowerCase()}` : `In ${what}'s ${roundName(po, lastS.round).toLowerCase()}`
+          : isEliminated(po, key) ? `Out in ${what}'s ${roundName(po, lastS.round).toLowerCase()}` : `In ${what}'s ${roundName(po, lastS.round).toLowerCase()}`
         line = `${where} - ${w}-${l} - GF ${gf}, GA ${ga}`
       }
       body = `<p class="big">${line}</p>

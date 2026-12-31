@@ -6,7 +6,7 @@ import type { Franchise } from './franchise'
 import type { ScheduleChoice } from './setup-pages'
 import { listedRivalries, RIVALRY_MONTHS, confTournament, tournamentIsNeutral, rivalryWeek, SERIES_STYLES, STATE_NAMES, addDays, checkCollegeSchedule, collegeProblems, weekendsOf, type CollegeRules, type CollegeRivalry, type CollegeTournament, type CollegeUserGame } from '../franchise/college'
 import { esc, dateLong, dateShort } from './views'
-import { SERIES_FORMATS, byesFor, type SeriesFormat } from '../franchise/playoffs'
+import { SERIES_FORMATS, MCINTYRE_TEAMS, byesFor, mcintyreRounds, type SeriesFormat } from '../franchise/playoffs'
 
 let test: { text: string; error: boolean; table: string; mine: string } | null = null
 // A one-game rivalry with a site (from before 'neutral') is a neutral-site one.
@@ -79,25 +79,26 @@ export function renderCollegeSchedulePage(el: HTMLElement, f: Franchise, choice:
 
   // ---- conference tournaments (after the season) and their auto-bids
   const roundCount = (n: number) => { let r = 0; while (2 ** r < n) r++; return r }
-  const roundTitle = (i: number, total: number) => ['Final', 'Semifinals', 'Quarterfinals', i === 0 ? 'First round' : 'Second round'][total - 1 - i] ?? `Round ${i + 1}`
+  const roundTitle = (i: number, total: number, mc = false) => mc ? ['Qualifying round', 'Elimination round', 'Semifinals', 'Final'][i] : ['Final', 'Semifinals', 'Quarterfinals', i === 0 ? 'First round' : 'Second round'][total - 1 - i] ?? `Round ${i + 1}`
   const confT = rules.conferences.filter((c) => memberCount(c.name) > 0).map((c) => {
     const i = rules.conferences.indexOf(c), size = memberCount(c.name), t = confTournament(c, size)
-    const total = roundCount(t.teams), byes = byesFor(t.teams)
+    const total = t.mcintyre ? 4 : roundCount(t.teams), byes = byesFor(t.teams)
     return `<div class="cs-card">
       <div class="cs-row"><b>${esc(c.name)}</b> <span class="note">${size} team${size === 1 ? '' : 's'}</span></div>
       <div class="cs-row">
         <label class="check"><input type="checkbox" data-ct="${i}" data-f="on"${t.on ? ' checked' : ''}${size < 2 ? ' disabled' : ''}> Tournament</label>
         ${t.on ? `<label>Teams <input type="number" min="2" max="${size}" data-ct="${i}" data-f="teams" value="${t.teams}"></label>
-        <label class="check"><input type="checkbox" data-ct="${i}" data-f="reseed"${t.reseed ? ' checked' : ''}> Re-seed each round</label>` : ''}
+        <label class="check"><input type="checkbox" data-ct="${i}" data-f="reseed"${t.reseed && !t.mcintyre ? ' checked' : ''}${t.mcintyre ? ' disabled' : ''}> Re-seed each round</label>
+        <label class="check"><input type="checkbox" data-ct="${i}" data-f="mcintyre"${t.mcintyre ? ' checked' : ''}${size < MCINTYRE_TEAMS ? ' disabled' : ''}> McIntyre final eight (8 teams)</label>` : ''}
         <label class="check"><input type="checkbox" data-ct="${i}" data-f="autoBid"${t.autoBid ? ' checked' : ''}> Auto-bid to the national tournament</label>
       </div>
       ${t.on ? `<div class="cs-row cs-rounds">${Array.from({ length: total }, (_, r) => {
         const site = t.sites?.[r]
-        return `<div class="cs-round"><label>${roundTitle(r, total)} <select data-ct="${i}" data-round="${r}">${SERIES_FORMATS.map((x) => `<option value="${x.key}"${(t.rounds[r] ?? 'single') === x.key ? ' selected' : ''}>${x.label}</option>`).join('')}</select></label>
+        return `<div class="cs-round"><label>${roundTitle(r, total, t.mcintyre)} <select data-ct="${i}" data-round="${r}">${SERIES_FORMATS.map((x) => `<option value="${x.key}"${(t.rounds[r] ?? 'single') === x.key ? ' selected' : ''}>${x.label}</option>`).join('')}</select></label>
           <div class="cs-site"><label class="check"><input type="checkbox" data-ct="${i}" data-neutral="${r}"${typeof site === 'string' ? ' checked' : ''}> Neutral site</label>
           ${typeof site === 'string' ? `<input type="text" data-ct="${i}" data-arena="${r}" value="${esc(site)}" placeholder="Arena">` : ''}</div></div>`
       }).join('')}</div>` : ''}
-      <p class="note">${t.on ? `${t.teams === size ? 'Every team' : `The top ${t.teams}`} by conference record${byes ? `; the top ${byes} get${byes === 1 ? 's' : ''} a first-round bye` : ''}. Home ice to the better conference record, except at a neutral site.` : 'No tournament.'} ${t.autoBid ? (t.on ? 'Its champion goes to the national tournament.' : 'Its regular-season champion goes to the national tournament.') : 'No auto-bid: its teams need the records to get in.'}</p>
+      <p class="note">${t.on ? `${t.teams === size ? 'Every team' : `The top ${t.teams}`} by conference record${byes ? `; the top ${byes} get${byes === 1 ? 's' : ''} a first-round bye` : ''}. Home ice to the better conference record, except at a neutral site.${t.mcintyre ? ' McIntyre final eight: the two best-ranked first-round winners skip the second round, where the two best-ranked losers get another chance; first-round winners have home ice until the final.' : ''}` : 'No tournament.'} ${t.autoBid ? (t.on ? 'Its champion goes to the national tournament.' : 'Its regular-season champion goes to the national tournament.') : 'No auto-bid: its teams need the records to get in.'}</p>
     </div>`
   }).join('')
   const bids = rules.conferences.filter((c) => memberCount(c.name) > 0 && confTournament(c, memberCount(c.name)).autoBid).length
@@ -193,12 +194,24 @@ export function renderCollegeSchedulePage(el: HTMLElement, f: Franchise, choice:
   el.querySelectorAll<HTMLInputElement | HTMLSelectElement>('[data-ct]').forEach((x) => x.addEventListener('change', () => {
     const c = r.conferences[Number(x.dataset.ct)], size = memberCount(c.name)
     const t = confTournament(c, size)
+    const was = !!t.mcintyre, total0 = roundCount(t.teams)
     const setSite = (r: number, v: string | null) => { t.sites ??= []; while (t.sites.length <= r) t.sites.push(null); t.sites[r] = v }
     if (x.dataset.round !== undefined) t.rounds[Number(x.dataset.round)] = x.value as SeriesFormat
     else if (x.dataset.neutral !== undefined) setSite(Number(x.dataset.neutral), (x as HTMLInputElement).checked ? '' : null)
     else if (x.dataset.arena !== undefined) setSite(Number(x.dataset.arena), x.value.trim())
     else if (x.dataset.f === 'teams') t.teams = Math.max(2, Math.min(size, Math.round(Number(x.value) || t.teams)))
     else (t as unknown as Record<string, boolean>)[x.dataset.f!] = (x as HTMLInputElement).checked
+    // McIntyre: 8 teams, any other number unticks it; its extra round comes and goes with it.
+    if (x.dataset.f === 'mcintyre' && t.mcintyre) t.teams = MCINTYRE_TEAMS
+    if (t.teams !== MCINTYRE_TEAMS) t.mcintyre = false
+    if (!!t.mcintyre !== was) {
+      const n = was ? 4 : 3
+      while (t.rounds.length < n) t.rounds.push('single')
+      // On from a bigger or smaller bracket: its last three rounds.
+      const last = (xs: (string | null)[]) => (was ? xs : Array.from({ length: 3 }, (_, k) => xs[Math.max(0, total0 - 3) + k] ?? null))
+      t.rounds = mcintyreRounds(last(t.rounds) as SeriesFormat[], !was).map((k) => k ?? 'single')
+      t.sites = mcintyreRounds(last(t.sites ?? []), !was)
+    }
     c.tournament = t
     open.conftourn = true
     commit(r)

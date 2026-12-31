@@ -15,6 +15,8 @@ import type { PoolPlayer } from './bio'
 import { yearsLeft, nhlContract, nextLimit, nowLimit, payrollNow, type TradeContext } from './trades'
 import { contractsNext, payrollWith, CONTRACT_LIMIT, type ResignState } from './nhl-resign'
 import { ageOnJuly1 } from '../franchise/retirement'
+import { roundPay } from '../franchise/trade-value'
+import { behindCurtain, curtainWhy } from '../franchise/iron-curtain'
 
 type Contract = NonNullable<PoolPlayer['bio']['contract']>
 export interface ElcTerms { salary: number; years: number; first: number }   // first: the first season's start year
@@ -55,6 +57,7 @@ export function canSignProspect(ctx: TradeContext, team: string, p: PoolPlayer, 
   if (!isUnsigned(f, p, team)) return { ok: false, why: `${p.name} is already signed.` }
   if (!((f.extra?.prospects[team] ?? []) as PoolPlayer[]).some((x) => x.name === p.name)) return { ok: false, why: `Your team doesn't hold ${p.name}'s rights.` }
   const t = elcTerms(ctx, p, !!r)
+  if (behindCurtain(p, t.first)) return { ok: false, why: curtainWhy(p.name) }
   if ((r ? contractsNext(f, team, r) : contractsNow(f, team)) >= CONTRACT_LIMIT) return { ok: false, why: `You're at the ${CONTRACT_LIMIT}-contract limit.` }
   const lim = r ? nextLimit(ctx, team) : nowLimit(ctx, team)
   const pay = r ? payrollWith(ctx, team, r, { name: p.name, salary: t.salary }) : payrollNow(ctx, team, [{ p: p as never, salary: t.salary }])
@@ -63,7 +66,7 @@ export function canSignProspect(ctx: TradeContext, team: string, p: PoolPlayer, 
 }
 
 // His organization's AHL club: where most of its AHL prospects play.
-function clubOf(f: Franchise, team: string): string {
+export function clubOf(f: Franchise, team: string): string {
   const n = new Map<string, number>()
   for (const p of (f.extra?.prospects[team] ?? []) as PoolPlayer[]) if (p.bio?.league === 'AHL' && p.bio.team) n.set(p.bio.team, (n.get(p.bio.team) ?? 0) + 1)
   return [...n.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? team
@@ -72,7 +75,7 @@ function clubOf(f: Franchise, team: string): string {
 // Signs him (kept in the save; Franchise.extra lays it over his biography).
 export function signProspect(ctx: TradeContext, team: string, p: PoolPlayer, offseason: boolean): ElcTerms {
   const f = ctx.f, t = elcTerms(ctx, p, offseason)
-  const contract: Contract = { team, salary: t.salary, years: Array.from({ length: t.years }, (_, i) => ({ season: seasonName(t.first + i), major: t.salary, minor: Math.round(t.salary * 0.085 / 1000) * 1000 })), elc: true, ufa: false, ntc: false, nmc: false }
+  const contract: Contract = { team, salary: t.salary, years: Array.from({ length: t.years }, (_, i) => ({ season: seasonName(t.first + i), major: t.salary, minor: roundPay(t.salary * 0.085) })), elc: true, ufa: false, ntc: false, nmc: false }
   ;(f.save.prospectContracts ??= {})[p.name] = { team, contract, league: 'AHL', club: clubOf(f, team), date: f.today }
   return t
 }

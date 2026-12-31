@@ -20,6 +20,7 @@ import {
   type Market, type TvPlayer, type TvRole, type Window,
 } from '../franchise/trade-value'
 import { startPlayoffs } from '../franchise/playoffs'
+import { behindCurtain } from '../franchise/iron-curtain'
 import { capFor, countedPayroll, payrollGrowth, spendingLimit, tradeFits } from '../franchise/cap'
 
 export type Asset =
@@ -152,7 +153,10 @@ export function assetsOf(ctx: TradeContext, team: string, viewer: string): Asset
     const a: Asset = { kind: 'player', team, name: p.name }, yrs = yearsLeft(f, p)
     out.push({ asset: a, label: p.name, detail: p.bio?.position ?? roleOf(p), value: valueTo(ctx, a, viewer, mine), salary: yrs ? p.bio.contract.salary : 0, years: yrs, role: roleOf(p), age: p.bio?.age, overall: ctx.ovr(p), player: p })
   }
+  // A called-up prospect is listed once, on the roster (Sean 2026-12-31).
+  const up = f.calledUp(team)
   for (const p of (f.extra?.prospects[team] ?? []) as P[]) {
+    if (up.has(p.name)) continue
     const a: Asset = { kind: 'prospect', team, name: p.name }
     out.push({ asset: a, label: p.name, detail: p.bio?.position ?? roleOf(p), value: valueTo(ctx, a, viewer, mine), salary: 0, years: 0, role: roleOf(p), age: p.bio?.age, overall: ctx.ovr(p), player: p })
   }
@@ -346,6 +350,9 @@ export function makeTrade(ctx: TradeContext, d: Deal, date?: string): void {
     rosters[team] = rosterFor(ctx, team, [...keep, ...come])
   }
   players(d.a, d.fromA, d.fromB); players(d.b, d.fromB, d.fromA)
+  // Called-up prospects are in the new rosters for good (setTradedRosters clears the call-ups): off the
+  // prospect lists, or they'd be in two places (Sean 2026-12-31).
+  for (const team of [d.a, d.b]) for (const name of f.calledUp(team)) (f.save.prospectTeams ??= {})[name] = ''
   // Retained salary stays on the trading team's cap through his deal.
   const lastSeason = (p: P) => (p.bio?.contract?.years ?? []).filter((y: any) => y.major > 0).map((y: any) => y.season).sort().at(-1) ?? f.structure.season
   for (const [team, gives] of [[d.a, d.fromA], [d.b, d.fromB]] as [string, Asset[]][]) for (const a of gives) if (a.kind === 'player' && (a.retain ?? 0) > 0) {
@@ -380,7 +387,7 @@ function fillRoster(ctx: TradeContext, team: string, rosters: Record<string, Rol
       const pay = list.reduce((s, p) => s + (yearsLeft(f, p) ? p.bio.contract.salary : 0), 0) + retainedOn(f, team)
       let add: P | undefined = pros[0], signed = false
       if (!add) {
-        const fa = ((f.extra?.freeAgentPool ?? []) as P[]).filter((p) => roleOf(p) === role && !f.save.signedFreeAgents?.[p.name])
+        const fa = ((f.extra?.freeAgentPool ?? []) as P[]).filter((p) => roleOf(p) === role && !f.save.signedFreeAgents?.[p.name] && !behindCurtain(p, seasonStart(f)))
           .map((p) => ({ p, salary: Math.max(ctx.market.min, p.bio?.contract?.salary ?? 0) })).filter((x) => pay + x.salary <= lim).sort((a, b) => ctx.ovr(b.p) - ctx.ovr(a.p))[0]
         if (fa) {
           add = structuredClone(fa.p)

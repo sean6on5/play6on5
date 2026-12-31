@@ -14,6 +14,7 @@ import { startResign, expiringFor, canOffer, makeOffer, offerBudget, offersLeft,
 import { nextLimit } from './trades'
 import { startFa, endRound, answerMatch, finishFa, canSignRfa, signRfa, makeFaOffer, pullFaOffer, canMake, standing, askFrom, money as faMoney, compensation, leagueAverageSalary, FA_ROUNDS, USER_OFFERS, type FaState, type FaPlayer } from './nhl-fa'
 import { cpuResign } from './nhl-resign'
+import { roundPay } from '../franchise/trade-value'
 import { unsignedProspects, canSignProspect, elcTerms, signProspect } from './nhl-prospect-sign'
 import { flagHtml } from './flags'
 import { esc } from './views'
@@ -265,7 +266,7 @@ function faPage(el: HTMLElement, c: NhlOffseasonCtx, r: ResignState, fa: FaState
   const myRfas = fa.done ? fa.players.filter((p) => p.rfa && p.from === me && !fa.signed[p.id] && !(fa.retired ?? []).includes(p.id)) : []
   const rfaBox = myRfas.length ? `<div class="box recap-box"><h3>Your restricted free agents</h3><p class="note">Nobody signed them in free agency; you still hold their rights and can sign them at their market value.</p>${myRfas.map((p) => {
     const can = canSignRfa(f, ctx, fa, r, p)
-    return `<p><b>${esc(p.name)}</b> <span class="note">(${esc(p.pos)}, ${p.age}, ${p.ovr})</span> <button class="primary nos-rfa" data-id="${esc(p.id)}"${can.ok ? '' : ` disabled title="${esc(can.why ?? '')}"`}>Sign: ${money(Math.max(25000, Math.round(p.market / 25000) * 25000))} x ${p.years}</button>${can.over ? ' <span class="note">over budget</span>' : ''}</p>`
+    return `<p><b>${esc(p.name)}</b> <span class="note">(${esc(p.pos)}, ${p.age}, ${p.ovr})</span> <button class="primary nos-rfa" data-id="${esc(p.id)}"${can.ok ? '' : ` disabled title="${esc(can.why ?? '')}"`}>Sign: ${money(roundPay(p.market))} x ${p.years}</button>${can.over ? ' <span class="note">over budget</span>' : ''}</p>`
   }).join('')}</div>` : ''
   const opt = (v: string, l: string, cur: string) => `<option value="${v}"${v === cur ? ' selected' : ''}>${l}</option>`
   el.innerHTML = `<div class="card recap-intro"><div><div class="big">Free agency${fa.done ? ' is over' : ` - round ${fa.round} of ${FA_ROUNDS} (July ${fa.round})`}</div>

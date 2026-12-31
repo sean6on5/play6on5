@@ -60,6 +60,12 @@ const POTENTIAL_OVERALL: Record<TvRole, Record<string, number>> = {
 }
 export const potentialOverall = (overall: number, stars: number | undefined, role: TvRole) => Math.max(overall, POTENTIAL_OVERALL[role][String(stars ?? 0)] ?? overall)
 
+// Salaries offered and asked, rounded: to $25,000 from $500,000 up, to 3 figures below that, so early
+// eras' pay ($2,000 a season in 1917-18) isn't lifted to $25,000 (Sean 2026-12-31). `up`: never down.
+export function roundPay(x: number, up = false): number {
+  const step = x >= 500000 ? 25000 : 10 ** Math.max(0, Math.floor(Math.log10(Math.max(1, x))) - 2)
+  return Math.max(1, (up ? Math.ceil(x / step - 1e-9) : Math.round(x / step)) * step)
+}
 // The market: $ a point share and the league minimum.
 export interface Market { min: number; perPs: number; elc: number; salaries?: number[]; pss?: number[] }
 export function marketOf(players: { salary: number; ps: number }[]): Market {
@@ -69,7 +75,7 @@ export function marketOf(players: { salary: number; ps: number }[]): Market {
   // Priced by rank (Sean 2026-12-03): the PS a salary pays for is the PS at the same place in the
   // league's order as the salary is in its pay order (pay is lopsided: one price a PS can't fit both
   // the minimum and the stars).
-  return { min, perPs: money / ps, elc: Math.round((min * 1.3) / 25000) * 25000, salaries: signed.map((p) => p.salary).sort((x, y) => x - y), pss: signed.map((p) => Math.max(0, p.ps)).sort((x, y) => x - y) }
+  return { min, perPs: money / ps, elc: roundPay(min * 1.3), salaries: signed.map((p) => p.salary).sort((x, y) => x - y), pss: signed.map((p) => Math.max(0, p.ps)).sort((x, y) => x - y) }
 }
 // The going salary for a player who gives `ps` (psPaid backwards): the salary at the same place in
 // the pay order as his PS is in the league's PS order.

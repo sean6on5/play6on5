@@ -545,6 +545,20 @@ for (const { team } of teams.slice(0, 4)) {
 // country, birth year and role (future tournaments use the younger ones), rated on this league's curve
 // (run with the NCAA, 14: "their FHM stats on the NCAA ratings curve"). The app builds each country's
 // roster from these and the league's own players.
+// WJC_ALL_OUT=<file> (Sean 2026-12-30, for tools/wjc-rosters.ts): everyone born in those years who could
+// be on a real World Juniors roster, on an NHL team or not, any nationality, rated the same way.
+if (process.env.WJC_ALL_OUT) {
+  const ends = startYear + 1
+  const all = people.filter((p) => { const y = Number(p.m['Date Of Birth'].slice(0, 4)); return y >= ends - 20 && y <= ends - 15 })
+  fs.writeFileSync(process.env.WJC_ALL_OUT, JSON.stringify(all.map((p) => {
+    const bio = bioOf(p)
+    return { name: `${p.m['First Name']} ${p.m['Last Name']}`, role: p.role, attributes: attributesOf(p, pools), pref: bio.position,
+      bio: { fhmId: bio.fhmId, first: bio.first, last: bio.last, born: bio.born, age: bio.age, height: bio.height, weight: bio.weight, birthplace: bio.birthplace,
+        nationality: bio.nationality, nationality2: bio.nationality2, shoots: bio.shoots, position: bio.position, potential: bio.potential, potentialGrade: bio.potentialGrade,
+        ability: bio.ability, team: bio.team, league: bio.league, draft: bio.draft, career: bio.career } }
+  })))
+  console.log(`World Juniors ages, everyone: ${all.length} players`)
+}
 if (process.env.WJC_OUT) {
   const COUNTRIES = ['Sweden', 'Finland', 'United States', 'Slovakia', 'Germany', 'Canada', 'Czechia', 'Switzerland', 'Latvia', 'Norway',
     'Denmark', 'Russia', 'Austria', 'Ukraine', 'Hungary', 'Kazakhstan', 'Slovenia', 'Belarus']

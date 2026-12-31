@@ -22,7 +22,8 @@ import { TeamEditor } from './app/team-editor'
 import { decodePng } from './app/player'
 import { readLooksFile, type LooksFile, type TeamLook } from './app/team-looks'
 import { applyRealLeague, undoRealLeague, realSeasonId, isRealPreset, type RealTeam } from './app/real-league'
-import { loadLeague, saveLeague, DEFAULT_LEAGUE, PERIOD_LENGTHS, LINE_CHANGES, GOALIES, DIFFICULTIES, type LeagueSettings } from './league'
+import { loadLeague, saveLeague, DEFAULT_LEAGUE, PERIOD_LENGTHS, LINE_CHANGES, GOALIES, CPU_LEVELS, DIFFICULTIES, type LeagueSettings } from './league'
+import { withBestLine } from './franchise/position-lines'
 import { readLeague as readLeagueFile, type League, type LeagueFile, type LeagueTeam, leagueTeamName } from './league-data'
 import { recall, remember, forget } from './store'
 import { toFranchiseBase } from './snes-base-patch'
@@ -39,7 +40,7 @@ import { collegeProblems } from './franchise/college'
 import { scheduleRange } from './franchise/structure'
 import { Hub } from './app/hub'
 import { mountStartTabs, showStartTab } from './app/start-tabs'
-import { PN_INTL, PN_WJC, PN_MENS, PN_JUNIORS, isIntlId, pnIntlOf, pnIntlShort, pnIntlTeam, countrySlot, featuredMatchup } from './app/play-now-featured'
+import { PN_INTL, PN_WJC, PN_MENS, PN_JUNIORS, isIntlId, pnIntlOf, pnIntlShort, pnIntlTeam, countrySlot, pnNeutralLogo, featuredMatchup } from './app/play-now-featured'
 import { BannerMaker, SnesBannerMaker } from './app/banners'
 import { installPlayerHover } from './app/player-hover'
 import { playMatchup, leaveGame, toggleMute } from './app/player'
@@ -49,7 +50,7 @@ import type { GameResult } from './franchise/season'
 import { ask, tell, askText } from './app/ask'
 import { setupOf, setupFileBytes, readSetupFile, setupFileName, downloadBytes } from './app/league-setup-file'
 import { listSaves, writeSave, readSave, deleteSaved, saveFileText, readSaveFile, download, fileName, type SaveMeta } from './app/saves'
-import { PLAYOFF_FORMATS, PLAYOFF_KINDS, DEFAULT_TEAMS, SERIES_FORMATS, byesFor, playoffKind, playoffLabel, startPlayoffs, roundName, type SeriesFormat } from './franchise/playoffs'
+import { PLAYOFF_FORMATS, PLAYOFF_KINDS, DEFAULT_TEAMS, SERIES_FORMATS, byesFor, playoffKind, playoffLabel, startPlayoffs, roundName, totalRounds, mcintyreFits, mcintyreRounds, MCINTYRE_TEAMS, type SeriesFormat } from './franchise/playoffs'
 import { fitScreen, setUpScreen } from './app/screen-fit'
 import { repairWjcPool } from './app/wjc-pool'
 
@@ -302,8 +303,8 @@ async function openSetup() {
       const preset = PRESETS.find((p) => p.id === presetInUse())
       const given = preset ? await fetchPresetSetup(preset).catch((e) => { console.warn('preset set-up', e); return null }) : null
       if (given && given.leagueName === league!.name) {
-        const { periodLength, penalties, offsides, lineChanges, goalies, difficulty, fighting } = settings
-        given.leagueSettings = { ...settings, ...primeDefaults(league!.extra?.league === 'NCAA' || !!(given.structure ?? structure!).schedule?.college), ...(given.leagueSettings ?? {}), periodLength, penalties, offsides, lineChanges, goalies, difficulty, fighting }
+        const { periodLength, penalties, offsides, lineChanges, goalies, difficulty, cpuLevel, fighting } = settings
+        given.leagueSettings = { ...settings, mcintyre: false, clarkson: false, ...primeDefaults(league!.extra?.league === 'NCAA' || !!(given.structure ?? structure!).schedule?.college), ...(given.leagueSettings ?? {}), periodLength, penalties, offsides, lineChanges, goalies, difficulty, cpuLevel, fighting }
         // Simmed scoring: the scoring factors' for the season (Sean 2026-11-27).
         { const st = given.structure ?? structure!, era = scoringFor(st.season, league!.extra?.league === 'NCAA' || !!st.schedule?.college ? 'NCAA' : 'NHL'); if (era) given.leagueSettings.era = era }
         given.userTeam = first; given.setup = true; given.startedAt = new Date().toISOString()
@@ -346,7 +347,7 @@ async function openSetup() {
           ? { playoffFormat: real.format, playoffTeams: real.teams, reseed: real.reseed, roundFormats: [...real.rounds, ...Array(6).fill('bo7')].slice(0, 6), playoffSites: [] }
           : { playoffFormat: pick[0], playoffTeams: pick[1], reseed: false, roundFormats: Array(6).fill('bo7'), playoffSites: [] }
       // Player progression's prime ages: the league kind's own (primeDefaults).
-      f.save.leagueSettings = { ...settings, ...playoffs, ...primeDefaults(f.isCollege), ...(structure!.era ? { era: { ...structure!.era } } : {}) }
+      f.save.leagueSettings = { ...settings, mcintyre: false, clarkson: false, ...playoffs, ...primeDefaults(f.isCollege), ...(structure!.era ? { era: { ...structure!.era } } : {}) }
       // Simmed scoring: the scoring factors' for the season (Sean 2026-11-27: the CSV is the source of truth).
       { const era = scoringFor(structure!.season, f.isCollege ? 'NCAA' : 'NHL'); if (era) f.save.leagueSettings.era = era }
       // The hacks start as the recommended ones (Settings › Hacks), whatever the ROM has.
@@ -452,13 +453,14 @@ $<HTMLSelectElement>('ls-lines').innerHTML = [0, 2].map((i) => `<option value="$
 if (settings.lineChanges === 1) { settings = { ...settings, lineChanges: 0 }; saveLeague(settings) }
 $<HTMLSelectElement>('ls-playoffs').innerHTML = PLAYOFF_KINDS.map((p) => `<option value="${p.key}">${p.label}</option>`).join('')
 $<HTMLSelectElement>('ls-tie-style').innerHTML = TIE_STYLES.map((t) => `<option value="${t.key}">${t.label}</option>`).join('')
+$<HTMLSelectElement>('ls-cpu-level').innerHTML = CPU_LEVELS.map((d) => `<option value="${d.key}">${d.label}</option>`).join('')
 $<HTMLSelectElement>('ls-difficulty').innerHTML = DIFFICULTIES.map((d) => `<option value="${d.key}">${d.label}</option>`).join('')
 function difficultyNote(key: LeagueSettings['difficulty']): string {
   const d = DIFFICULTIES.find((x) => x.key === key)!
   const by = (n: number | 'max') => (n === 'max' ? 'maxed out' : `${n > 0 ? '+' : '-'}${Math.abs(n)}`)
-  const what = d.user === 0 && d.cpu === 0 ? 'No changes to either team.' : `Your skaters ${by(d.user)}, the CPU's ${by(d.cpu)}`
+  const what = d.user === 0 && d.cpu === 0 ? 'Ratings handicap: none.' : `Your skaters ${by(d.user)}, the CPU's ${by(d.cpu)}`
     + ' on speed, agility, offensive and defensive awareness, shot power, checking, stick handling, shot accuracy and pass accuracy (within the league\'s rating scale).'
-  return `${what} Only in games you play against the CPU; goalies, watched games and simmed games are never changed.${hotColdNote()}`
+  return `Difficulty: at Original, the game's own computer player runs the CPU's team. From Easy up, a bot plays it through a controller as a person would, reacting faster at each level. ${what} Both count only in games you play against the CPU, never in watched or simmed games, and goalies' ratings never change.${hotColdNote()}`
 }
 // The SNES game's hot and cold bug (on unless Settings › Hacks has the fix): a cold roll sends a
 // rating to the maximum in play, for both teams, whatever the difficulty.
@@ -474,6 +476,7 @@ function showSettings() {
   $<HTMLSelectElement>('ls-period').value = String(settings.periodLength)
   $<HTMLSelectElement>('ls-lines').value = String(settings.lineChanges)
   $<HTMLSelectElement>('ls-goalies').value = String(settings.goalies)
+  $<HTMLSelectElement>('ls-cpu-level').value = settings.cpuLevel ?? 'original'
   $<HTMLSelectElement>('ls-difficulty').value = settings.difficulty
   const kind = playoffKind(settings.playoffFormat, settings.playoffTeams)
   $<HTMLSelectElement>('ls-playoffs').value = kind.format
@@ -489,19 +492,28 @@ function showSettings() {
   $<HTMLInputElement>('ls-era-sv').value = settings.era.savePct.toFixed(3)
   $('ls-scoring-note').innerHTML = `Simmed games score like a real season, based on <a href="https://www.hockey-reference.com/leagues/stats.html" target="_blank" rel="noopener">Hockey-Reference's league averages</a> for the season's <b>G</b>, <b>SA</b> and <b>SV%</b>. Games you play or watch are always NHL 94.`
   const reseedable = PLAYOFF_FORMATS.find((p) => p.key === settings.playoffFormat)?.reseedable ?? false
-  $<HTMLInputElement>('ls-reseed').checked = settings.reseed && reseedable
-  $<HTMLInputElement>('ls-reseed').disabled = !reseedable || locked
+  const mc = !!settings.mcintyre && mcintyreFits(kind.format, kind.teams)
+  $<HTMLInputElement>('ls-reseed').checked = settings.reseed && reseedable && !mc
+  $<HTMLInputElement>('ls-reseed').disabled = !reseedable || locked || mc
+  $<HTMLInputElement>('ls-mcintyre').checked = mc
+  $<HTMLInputElement>('ls-mcintyre').disabled = locked || kind.format === 'nhl'
+  $('ls-mcintyre-note').hidden = !mc
+  // The Clarkson rule: college only (it needs conference tournaments, and byes to give).
+  $('ls-clarkson-row').hidden = !franchise?.isCollege
+  $<HTMLInputElement>('ls-clarkson').checked = !!settings.clarkson && !mc
+  $<HTMLInputElement>('ls-clarkson').disabled = locked || mc
+  $('ls-clarkson-note').hidden = !franchise?.isCollege || !settings.clarkson || mc
   const started = franchise?.playoffs
   $('ls-playoffs-note').textContent = started
-    ? `This season's ${franchise?.isCollege ? 'national tournament' : 'playoffs'} started with ${playoffLabel(started.format, started.teams).toLowerCase()}${started.reseed ? ', re-seeded each round' : ''}.`
+    ? `This season's ${franchise?.isCollege ? 'national tournament' : 'playoffs'} started with ${playoffLabel(started.format, started.teams).toLowerCase()}${started.mcintyre ? ', a McIntyre final eight' : started.reseed ? ', re-seeded each round' : ''}.`
     : franchise?.save.confTournaments ? 'The conference tournaments have started, so the national tournament is set.'
-    : `Used when the regular season ends: ${playoffLabel(kind.format, kind.teams).toLowerCase()}.${franchise?.isCollege ? " In a college season this is the national tournament; its field is the conferences' auto-bids and then the best records (Settings > Schedule > Conference tournaments)." : ''} Playoff games go to sudden-death overtime until somebody scores; in a two-game aggregate series the first game has no overtime and the second has it only if the two games are level.`
+    : `Used when the regular season ends: ${playoffLabel(kind.format, kind.teams).toLowerCase()}${mc ? ', a McIntyre final eight' : ''}.${franchise?.isCollege ? " In a college season this is the national tournament; its field is the conferences' auto-bids and then the best records (Settings > Schedule > Conference tournaments)." : ''} Playoff games go to sudden-death overtime until somebody scores; in a two-game aggregate series the first game has no overtime and the second has it only if the two games are level.`
   // A choice for each round: as many rounds as this league's playoffs would have, named as they are.
   const started2 = franchise?.playoffs
   let names = ['Round 1', 'Round 2', 'Round 3', 'Round 4']
   try {
-    const p = started2 ?? (franchise ? startPlayoffs(franchise.standings(), franchise.structure, kind.format, false, [], kind.teams) : null)
-    if (p && !p.error) { const n = Math.round(Math.log2(p.rounds[0].length * 2)); names = Array.from({ length: n }, (_, i) => roundName(p, i + 1)) }
+    const p = started2 ?? (franchise ? startPlayoffs(franchise.standings(), franchise.structure, kind.format, false, [], kind.teams, mc) : null)
+    if (p && !p.error) { const n = totalRounds(p); names = Array.from({ length: n }, (_, i) => roundName(p, i + 1)) }
   } catch { /* the generic names */ }
   // Each round: how its series are decided, and whether it's at a neutral site (and which arena).
   const rounds = $('ls-rounds'), sites = settings.playoffSites ?? []
@@ -584,7 +596,11 @@ const num = (id: string, fallback: number, lo: number, hi: number) => {
   const v = Number($<HTMLInputElement>(id).value)
   return Number.isFinite(v) && v > 0 ? Math.min(hi, Math.max(lo, v)) : fallback
 }
-function readSettings() {
+function readSettings(e?: Event) {
+  // Ticking McIntyre sets 8 teams (each league, conference or division); any other number, or another
+  // format, unticks it. Its extra round is added to or taken from the rounds' settings.
+  const was = !!settings.mcintyre && mcintyreFits(settings.playoffFormat, settings.playoffTeams)
+  if ((e?.target as HTMLElement | null)?.id === 'ls-mcintyre' && $<HTMLInputElement>('ls-mcintyre').checked) $<HTMLInputElement>('ls-playoff-teams').value = String(MCINTYRE_TEAMS)
   settings = {
     periodLength: Number($<HTMLSelectElement>('ls-period').value) as LeagueSettings['periodLength'],
     lineChanges: Number($<HTMLSelectElement>('ls-lines').value) as LeagueSettings['lineChanges'],
@@ -596,13 +612,17 @@ function readSettings() {
       const d = primeDefaults(!!hub?.f?.isCollege), start = Math.round(num('ls-prime-start', settings.primeStart ?? d.primeStart, 16, 40))
       return { primeStart: start, primeEnd: Math.max(start, Math.round(num('ls-prime-end', settings.primeEnd ?? d.primeEnd, 16, 45))) }
     })(),
+    cpuLevel: $<HTMLSelectElement>('ls-cpu-level').value as LeagueSettings['cpuLevel'],
     difficulty: $<HTMLSelectElement>('ls-difficulty').value as LeagueSettings['difficulty'],
     playoffFormat: $<HTMLSelectElement>('ls-playoffs').value as LeagueSettings['playoffFormat'],
     // A new format starts at its own number of teams.
     playoffTeams: $<HTMLSelectElement>('ls-playoffs').value !== playoffKind(settings.playoffFormat).format
       ? DEFAULT_TEAMS[$<HTMLSelectElement>('ls-playoffs').value as LeagueSettings['playoffFormat']]
       : Math.max(2, Math.min(64, Math.round(Number($<HTMLInputElement>('ls-playoff-teams').value) || DEFAULT_TEAMS[settings.playoffFormat]))),
-    reseed: $<HTMLInputElement>('ls-reseed').checked,
+    // (Both boxes show unticked while McIntyre is on: their own settings are kept.)
+    reseed: $<HTMLInputElement>('ls-reseed').disabled ? settings.reseed : $<HTMLInputElement>('ls-reseed').checked,
+    mcintyre: $<HTMLInputElement>('ls-mcintyre').checked,
+    clarkson: $<HTMLInputElement>('ls-clarkson').disabled ? settings.clarkson : $<HTMLInputElement>('ls-clarkson').checked,
     roundFormats: settings.roundFormats,
     playoffSites: settings.playoffSites,
     era: {
@@ -610,6 +630,11 @@ function readSettings() {
       shots: num('ls-era-shots', settings.era.shots, 10, 60),
       savePct: num('ls-era-sv', settings.era.savePct, 0.8, 0.97),
     },
+  }
+  settings.mcintyre = !!settings.mcintyre && mcintyreFits(settings.playoffFormat, settings.playoffTeams)
+  if (settings.mcintyre !== was) {
+    settings.roundFormats = mcintyreRounds(settings.roundFormats, settings.mcintyre)
+    settings.playoffSites = mcintyreRounds(settings.playoffSites ?? [], settings.mcintyre)
   }
   setSettings(settings); showSettings()
 }
@@ -619,13 +644,13 @@ for (const slot of ['pre', 'mid'] as Slot[]) $(`ls-intl-${slot}`).addEventListen
   void franchise.persist(); showSettings(); hub?.show()
 })
 $('ls-wjc').addEventListener('change', () => { if (franchise && !franchise.save.wjc) { franchise.save.worldJuniors = $<HTMLInputElement>('ls-wjc').checked; void franchise.persist(); hub?.show() } })
-for (const id of ['ls-period', 'ls-lines', 'ls-goalies', 'ls-difficulty', 'ls-playoffs', 'ls-playoff-teams', 'ls-reseed', 'ls-era-goals', 'ls-era-shots', 'ls-era-sv', 'ls-penalties', 'ls-offsides', 'ls-fighting', 'ls-prime-start', 'ls-prime-end']) $(id).addEventListener('change', readSettings)
+for (const id of ['ls-period', 'ls-lines', 'ls-goalies', 'ls-cpu-level', 'ls-difficulty', 'ls-playoffs', 'ls-playoff-teams', 'ls-reseed', 'ls-mcintyre', 'ls-clarkson', 'ls-era-goals', 'ls-era-shots', 'ls-era-sv', 'ls-penalties', 'ls-offsides', 'ls-fighting', 'ls-prime-start', 'ls-prime-end']) $(id).addEventListener('change', readSettings)
 // Reset: the game options and simmed scoring to the defaults; the season's playoffs stay.
 $('ls-reset').addEventListener('click', () => {
-  const { playoffFormat, playoffTeams, reseed, roundFormats, playoffSites } = settings
+  const { playoffFormat, playoffTeams, reseed, mcintyre, clarkson, roundFormats, playoffSites } = settings
   // Simmed scoring back to the season's scoring factors (else NHL 94's 1993-94).
   const f = hub?.f, era = f ? scoringFor(f.structure.season, f.isCollege ? 'NCAA' : 'NHL') : undefined
-  setSettings({ ...DEFAULT_LEAGUE, playoffFormat, playoffTeams, reseed, roundFormats, playoffSites, ...(era ? { era } : {}) }); showSettings()
+  setSettings({ ...DEFAULT_LEAGUE, playoffFormat, playoffTeams, reseed, mcintyre, clarkson, roundFormats, playoffSites, ...(era ? { era } : {}) }); showSettings()
 })
 showSettings()
 mountControls($('controls'))
@@ -1079,7 +1104,7 @@ const pnStartOptions = (): GameOptions => {
   try { const k = localStorage.getItem(PN_OPTIONS); if (k) return { ...optionsOf(settings, MODERN_NHL_TIES), ...JSON.parse(k) } } catch { /* none kept */ }
   return optionsOf(settings, MODERN_NHL_TIES)
 }
-function pnShowOptions() { $('pn-options').innerHTML = gameOptionsHtml(pnStartOptions(), null) }
+function pnShowOptions() { $('pn-options').innerHTML = gameOptionsHtml(pnStartOptions(), null, true) }
 // Play Now is the start page's Play Now tab (Sean 2026-12-21): it opens on a featured match-up, ready
 // to go (play-now-featured.ts), which Another match-up replaces; any two teams can still be picked.
 let pnFeatured = false
@@ -1146,13 +1171,16 @@ async function runPlayNow(players: number) {
   const { tied, ...chosen } = picked.options, game: LeagueSettings = { ...settings, ...chosen }
   $('pn-status').textContent = 'Getting the teams ready...'
   try {
-    const { a, h, ta, th, league, tag, light } = await pnMatchup()
+    const { a, h, ta, th, league: picks, tag, light } = await pnMatchup()
+    // No line changes: each team's best five play all game (Sean 2026-12-31).
+    const league: League = game.lineChanges === 1 ? { ...picks, teams: picks.teams.map((t) => withBestLine(t as never, romGame!) as LeagueTeam) } : picks
     const jerseys: [number, number] = [pnJersey?.home() ?? 0, pnJersey?.away() ?? 1]
     $('pn-status').textContent = ''
     screen('game')
     $('game-status').textContent = ''
     const title = `${pnSeasonLabel(a.id)} ${leagueTeamName(ta)} at ${pnSeasonLabel(h.id)} ${leagueTeamName(th)}`
-    const base = { league, home: 1, away: 0, homeKey: th.names[1] || 'HOME', awayKey: ta.names[1] || 'AWAY', players, titleHtml: `${tag(0)}<span class="at">at</span>${tag(1)}`, lightAtHome: light, jerseys }
+    const neutralLogo = pnNeutralLogo(a.id, h.id)
+    const base = { league, home: 1, away: 0, neutral: !!neutralLogo, neutralLogo, homeKey: th.names[1] || 'HOME', awayKey: ta.names[1] || 'AWAY', players, titleHtml: `${tag(0)}<span class="at">at</span>${tag(1)}`, lightAtHome: light, jerseys }
     const status = (s: string) => { $('game-status').textContent = s }
     // Tied after regulation: as the chosen overtime says.
     const box = await playMatchup(rom, { ...base, title, date: 'Play Now', playoff: tied.style === 'untilGoal',

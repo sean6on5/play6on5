@@ -9,10 +9,13 @@ export interface LeagueSettings {
   fighting?: 'on' | 'off' | 'whistle'   // the game's Fighting line in played/watched games (missing: on)
   lineChanges: 0 | 1 | 2    // On (you call them), Off, Auto
   goalies: 0 | 1            // Manual, Auto
-  difficulty: Difficulty    // ratings handicap in games a person plays against the CPU
+  cpuLevel?: CpuLevel       // Difficulty: who plays the CPU's team in games a person plays against it (missing: original)
+  difficulty: Difficulty    // Ratings handicap in those games
   playoffFormat: PlayoffFormat
   playoffTeams?: number     // teams in the playoffs per league, conference or division (the format's own if missing)
   reseed: boolean           // re-seed after each round (top-16 and top-8 formats)
+  mcintyre?: boolean        // a McIntyre final eight (8 teams a group; playoffs.ts)
+  clarkson?: boolean        // college: the Clarkson rule (franchise.ts nationalField)
   roundFormats: SeriesFormat[]  // how each round's series are decided, from the first round
   playoffSites?: (string | null)[]  // by round: a neutral site's arena ('' for an unnamed one), or null/missing for the better seed's rink
   era: { goals: number; shots: number; savePct: number }  // simmed scoring: a real season's per-team averages
@@ -22,17 +25,26 @@ export interface LeagueSettings {
   primeEnd?: number
 }
 
+// Difficulty (Sean 2026-12-31): the levels of the SNES ROM of 2026-12-27 (snes-rom-bot.ts). SNES only.
+export type CpuLevel = 'original' | 'easy' | 'medium' | 'hard' | 'expert'
+export const CPU_LEVELS: { key: CpuLevel; label: string }[] = [
+  { key: 'original', label: 'Original' }, { key: 'easy', label: 'Easy' }, { key: 'medium', label: 'Medium' },
+  { key: 'hard', label: 'Hard' }, { key: 'expert', label: 'Expert' },
+]
+
+// Ratings handicap: what the setting called Difficulty was until 2026-12-31 (its keys are kept, so
+// saved settings still mean the same).
 export type Difficulty = 'easy' | 'standard' | 'hard' | 'veryHard' | 'nightmare'
 
 // Changes to skaters' ratings (not goalies') in a game between a person and the CPU, on
 // speed, agility, offensive and defensive awareness, shot power, checking, stick handling,
 // shot accuracy and pass accuracy. 'max' puts them at the top of the league's rating scale.
 export const DIFFICULTIES: { key: Difficulty; label: string; user: number; cpu: number | 'max' }[] = [
-  { key: 'easy', label: 'Easy', user: 1, cpu: -1 },
-  { key: 'standard', label: 'Standard', user: 0, cpu: 0 },
-  { key: 'hard', label: 'Hard', user: -1, cpu: 1 },
-  { key: 'veryHard', label: 'Very Hard', user: -2, cpu: 2 },
-  { key: 'nightmare', label: 'Nightmare', user: -2, cpu: 'max' },
+  { key: 'easy', label: 'You +1, CPU -1', user: 1, cpu: -1 },
+  { key: 'standard', label: 'None', user: 0, cpu: 0 },
+  { key: 'hard', label: 'CPU +1, you -1', user: -1, cpu: 1 },
+  { key: 'veryHard', label: 'CPU +2, you -2', user: -2, cpu: 2 },
+  { key: 'nightmare', label: 'CPU maxed out, you -2', user: -2, cpu: 'max' },
 ]
 
 export const DEFAULT_LEAGUE: LeagueSettings = {

@@ -3,6 +3,7 @@
 // prestige and playoff formats. Made from Sean's sheet by tools/ncaa-import-setups.py.
 import type { Franchise } from './franchise'
 import { confTournament, conferenceDefaults, fitConference, type CollegeConference, type ConfTournament } from '../franchise/college'
+import { MCINTYRE_TEAMS, mcintyreRounds } from '../franchise/playoffs'
 import { gradeValue } from '../franchise/grades'
 
 export interface LeagueSetup {
@@ -78,6 +79,9 @@ export async function applySetup(f: Franchise, plan: SetupPlan, addSchool: (scho
 // Another conference's playoff format: its teams, series, re-seeding and which rounds are at a neutral
 // site; the arena is the conference's own if it has one, not the other's.
 function formatFrom(model: ConfTournament, own: ConfTournament | null, size: number, want: number | 'all' = model.teams): ConfTournament {
+  // A McIntyre final eight stays one with 8 teams; otherwise it's a bracket again.
+  if (model.mcintyre && Math.max(2, want === 'all' ? size : Math.min(size, want)) === MCINTYRE_TEAMS) return { ...model, sites: (model.sites ?? []).map((x) => (typeof x === 'string' ? own?.sites?.filter((s) => s).at(-1) ?? '' : null)) }
+  if (model.mcintyre) model = { ...model, mcintyre: false, rounds: mcintyreRounds(model.rounds, false), sites: mcintyreRounds(model.sites ?? [], false) }
   const teams = Math.max(2, want === 'all' ? size : Math.min(size, want)), count = (n: number) => Math.ceil(Math.log2(n))
   const total = count(teams), skip = count(model.teams) - total   // fewer teams: the later rounds; more: first rounds like its first
   const arena = own?.sites?.filter((s) => s).at(-1) ?? ''

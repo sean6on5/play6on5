@@ -10,7 +10,7 @@
 import type { GameConfig } from '../../../NOSE4Web Source/src/core/games'
 import { overallRating } from '../../../NOSE4Web Source/src/core/rating'
 import type { Franchise } from './franchise'
-import { bornYear, wjcEndsFor, WJC_COUNTRIES, type WjcPlayer } from '../franchise/wjc'
+import { bornYear, defaultRoster, overallOfPlayer, wjcEndsFor, WJC_COUNTRIES, type WjcPlayer } from '../franchise/wjc'
 import { progress, suggestPlan, primeDefaults, type Role } from '../franchise/progression'
 import { seeded } from '../franchise/fictional'
 import { collegePotential } from './bio'
@@ -20,8 +20,53 @@ export interface SavedWjcPool { season: string; players: WjcPlayer[] }
 const presets = new Map<string, Promise<WjcPlayer[]>>()
 function presetPool(season: string): Promise<WjcPlayer[]> {
   let p = presets.get(season)
-  if (!p) { p = fetch(`presets/wjc-${season}/pool.json`).then((r) => r.json()).then((d) => d.players as WjcPlayer[]).catch(() => []); presets.set(season, p) }
+  if (!p) {
+    p = fetch(`presets/wjc-${season}/pool.json`).then((r) => r.json()).then(async (d) => {
+      const list = d.players as WjcPlayer[], ids = new Set(list.map((x) => x.bio?.fhmId))
+      return [...list, ...((await realWjc(season))?.players ?? []).filter((x) => !ids.has(x.bio?.fhmId))]
+    }).catch(() => [])
+    presets.set(season, p)
+  }
   return p
+}
+export { presetPool as wjcPresetPool }
+
+// The season's real rosters (Sean 2026-12-30), from Wikipedia (tools/wjc-rosters.ts): each
+// country's players by FHM id, with their numbers there, and in full those the export's pool lacks.
+// None for a season without them.
+export interface RealWjc { season: string; fetched: string; source: string; teams: Record<string, { id: number; no?: number; role?: Role; pref?: string }[]>; players: WjcPlayer[] }
+const reals = new Map<string, Promise<RealWjc | null>>()
+export function realWjc(season: string): Promise<RealWjc | null> {
+  let p = reals.get(season)
+  if (!p) { p = fetch(`presets/wjc-${season}/rosters.json`).then((r) => r.json()).then((d) => (d?.teams ? d as RealWjc : null)).catch(() => null); reals.set(season, p) }
+  return p
+}
+// The players a country can pick from `everyone`: those eligible and its real roster's (whatever
+// nationality FHM has first), not another country's; the real roster's with their numbers.
+export function wjcEligible(everyone: WjcPlayer[], code: string, real: RealWjc | null, ok: (p: WjcPlayer) => boolean): WjcPlayer[] {
+  if (!real) return everyone.filter(ok)
+  const mine = new Map((real.teams[code] ?? []).map((e) => [e.id, e]))
+  const others = new Set(Object.entries(real.teams).filter(([k]) => k !== code).flatMap(([, l]) => l.map((e) => e.id)))
+  return everyone.flatMap((p) => {
+    const id = p.bio?.fhmId, e = id === undefined ? undefined : mine.get(id)
+    if (!e) return (id === undefined || !others.has(id)) && ok(p) ? [p] : []
+    const q: WjcPlayer = { ...p, ...(e.no ? { jersey: parseInt(String(e.no), 16) } : {}) }
+    if (e.role && e.role !== p.role) { q.role = e.role; q.pref = e.pref; q.bio = { ...p.bio, position: e.pref } }
+    return [q]
+  })
+}
+// A country's roster from those: the real one, with the best others at a position it's short of (2 goalies,
+// 6 defencemen, 12 forwards); the default (the best available) for a country without one.
+export function wjcRoster(list: WjcPlayer[], code: string, real: RealWjc | null, game: GameConfig): WjcPlayer[] {
+  const ids = new Set((real?.teams[code] ?? []).map((e) => e.id))
+  const out = list.filter((p) => p.bio?.fhmId !== undefined && ids.has(p.bio.fhmId))
+  if (out.length < 11) return defaultRoster(list, game)
+  const best = list.filter((p) => !out.includes(p)).sort((a, b) => overallOfPlayer(b, game) - overallOfPlayer(a, game))
+  for (const [role, least] of [['G', 2], ['D', 6], ['F', 12]] as const) {
+    const n = out.filter((p) => p.role === role).length
+    if (n < least) out.push(...best.filter((p) => p.role === role).slice(0, least - n))
+  }
+  return out
 }
 
 // This season's pool: the save's own when it has one for the season, else the export's.

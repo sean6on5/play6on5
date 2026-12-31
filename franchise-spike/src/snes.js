@@ -95,6 +95,7 @@ export class Snes {
   sram() { const n = this.x.sx_sram_size(); return n ? this.mem.slice(this.x.sx_sram_ptr(), this.x.sx_sram_ptr() + n) : new Uint8Array(0) }
   sramByte(offset) { return this.mem[this.x.sx_sram_ptr() + offset] }
   sramWord(offset) { return this.sramByte(offset) | (this.sramByte(offset + 1) << 8) }
+  setSramWord(offset, v) { const p = this.x.sx_sram_ptr() + offset; this.mem[p] = v & 0xff; this.mem[p + 1] = (v >> 8) & 0xff }
 
   saveState() {
     const n = this.x.sx_state_size(), p = this.x.sx_alloc(n)

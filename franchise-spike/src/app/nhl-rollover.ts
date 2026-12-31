@@ -20,6 +20,7 @@ import type { Team } from '../../../NOSE4Web Source/src/core/team'
 import type { Franchise, RolledRoster } from './franchise'
 import type { PoolPlayer, PlayerBio } from './bio'
 import type { NhlOffseason } from './nhl-offseason'
+import { behindCurtain } from '../franchise/iron-curtain'
 import { rolesOf } from '../franchise/expansion'
 import { buildPositionLines } from '../franchise/position-lines'
 import { newSeason } from '../franchise/season'
@@ -107,7 +108,7 @@ export function rolloverNhl(f: Franchise, game: GameConfig) {
         let add = pros[0]
         if (add) { prospects[key] = prospects[key].filter((p) => p !== add); notes.push(`${f.name(key)} call up ${add.name}`) }
         else {
-          const fa1 = pool.filter((p) => p.role === role).sort((a, b) => ovr(b) - ovr(a))[0]
+          const fa1 = pool.filter((p) => p.role === role && !behindCurtain(p, first)).sort((a, b) => ovr(b) - ovr(a))[0]
           if (!fa1) break
           pool.splice(pool.indexOf(fa1), 1)
           add = { ...fa1, bio: { ...fa1.bio, team: key, contract: newContract(key, ctx.market.min, 1, first, fa1.bio.contract) } }
@@ -136,7 +137,7 @@ export function rolloverNhl(f: Franchise, game: GameConfig) {
   const asPool = (p: Moving): PoolPlayer => ({ name: p.name, role: p.role, attributes: p.attributes, bio: p.bio, ...(p.number !== undefined ? { number: p.number } : {}), ...(p.pref ? { pref: p.pref } : {}) } as PoolPlayer)
   const draftPool = ((x?.draftPool ?? []) as PoolPlayer[]).map((p) => ({ ...p, bio: { ...p.bio, age: Number(p.bio?.age ?? 0) + 1 } }))
   f.save.nhlExtra = { season, prospects: Object.fromEntries(Object.entries(prospects).map(([k, v]) => [k, v.map(asPool)])), freeAgentPool: pool.map(asPool), draftPool }
-  for (const k of ['prospectTeams', 'drafted', 'prospectContracts', 'signedFreeAgents', 'callUps', 'tradesRolled', 'offers'] as const) delete f.save[k]
+  for (const k of ['prospectTeams', 'drafted', 'prospectContracts', 'signedFreeAgents', 'faSignings', 'callUps', 'tradesRolled', 'offers'] as const) delete f.save[k]
 
   f.save.history = [...(f.save.history ?? []), { season: f.structure.season, champion: f.save.playoffs?.champion }]
   // The structure a year on, and the set-up between seasons (Franchise.begin makes the schedule).

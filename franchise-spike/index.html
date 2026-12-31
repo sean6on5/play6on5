@@ -179,7 +179,8 @@
             <label>Period length <select id="ls-period"></select></label>
             <label>Line changes <select id="ls-lines"></select></label>
             <label>Goalies <select id="ls-goalies"></select></label>
-            <label>Difficulty <select id="ls-difficulty"></select></label>
+            <label>Difficulty <select id="ls-cpu-level"></select></label>
+            <label>Ratings handicap <select id="ls-difficulty"></select></label>
           </div>
           <p class="note" id="ls-difficulty-note"></p>
           <div class="grid tied-games">
@@ -192,9 +193,13 @@
             <label>Playoffs <select id="ls-playoffs"></select></label>
             <label>Teams <span class="ls-teams"><input type="number" id="ls-playoff-teams" min="2" max="64" /> <span id="ls-playoff-per"></span></span></label>
             <label class="check playoff-reseed"><input type="checkbox" id="ls-reseed" /> Re-seed after each round</label>
+            <label class="check playoff-reseed"><input type="checkbox" id="ls-mcintyre" /> McIntyre final eight (8 teams)</label>
+            <label class="check playoff-reseed" id="ls-clarkson-row" hidden><input type="checkbox" id="ls-clarkson" /> Clarkson rule</label>
           </div>
           <div class="grid" id="ls-rounds"></div>
           <p class="note" id="ls-playoffs-note"></p>
+          <p class="note" id="ls-mcintyre-note" hidden>McIntyre final eight: 1 v 8, 2 v 7, 3 v 6 and 4 v 5. The two best-ranked winners go straight to the third round, and the two lowest-ranked losers are out. The other two losers get a second chance, on the road against the other two winners. The two that come through play at the two that waited, for a place in the final.</p>
+          <p class="note" id="ls-clarkson-note" hidden>Clarkson rule: a team that wins both its conference's regular season and its tournament gets a first-round bye. If the field has too few byes, it gives up one at-large place for each one it needs, so 16 teams with two such winners becomes 14.</p>
           <div class="grid">
             <label class="era">Goals per team per game <input type="number" id="ls-era-goals" step="0.01" min="0.5" max="9" /></label>
             <label class="era">Shots per team per game <input type="number" id="ls-era-shots" step="0.1" min="10" max="60" /></label>

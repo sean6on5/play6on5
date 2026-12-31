@@ -6,17 +6,22 @@
 import { SNES_PAD } from './snes.js'
 import { SNES_RAM } from './snes-boxscore'
 
-interface Emu { setPad(port: number, mask: number): void; frame(): void; sramWord(offset: number): number }
+interface Emu { setPad(port: number, mask: number): void; frame(): void; sramWord(offset: number): number; setSramWord(offset: number, v: number): void }
 
 // players: 0 CPU v CPU, 1 a person plays the home team (controller 1), 2 the visitors.
 // toMatchup: stop at Ron Barr's screen instead of going on to the opening faceoff.
 // shootout: the game's Shootout play mode, which skips Ron Barr and opens on a pause menu
 // (Resume Shootout): Start only while that menu is up, until the first shooter's clock runs.
-export async function bootSnesMatchup(emu: Emu, players: 0 | 1 | 2, tick: () => Promise<void> = async () => {}, shootout = false, toMatchup = false): Promise<{ ok: boolean; note?: string }> {
+// goalies: who starts in goal, home then visitors, from 0. The game never picks one itself: its word
+// for each team's goalie starts at 0, the first on the roster, whatever the lines say, and is only
+// changed from the pause menu (which still works). StartGame clears it on the way to the pregame
+// menu, so it's written every frame of the boot. (Sean 2026-12-31: the team's own starter.)
+export async function bootSnesMatchup(emu: Emu, players: 0 | 1 | 2, tick: () => Promise<void> = async () => {}, shootout = false, toMatchup = false, goalies: [number, number] = [0, 0]): Promise<{ ok: boolean; note?: string }> {
   let n = 0
   const run = async (frames: number, pad = 0, port = 0) => {
     for (let i = 0; i < frames; i++) {
       emu.setPad(port, pad); emu.frame()
+      goalies.forEach((g, side) => emu.setSramWord(SNES_RAM.GOALIE + 0x6000 + side * 2, g))
       if (++n % 600 === 0) await tick()
     }
     emu.setPad(port, 0)

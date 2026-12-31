@@ -33,6 +33,12 @@ if errorlevel 1 (
 )
 
 echo.
+echo Reading the World Juniors rosters...
+echo.
+call npx tsx tools/wjc-rosters.ts
+if errorlevel 1 echo The World Juniors rosters weren't updated. The ones from last time are still there.
+
+echo.
 echo Done. In the app, pick NHL, then 2026-27 (live), to start a season with these rosters.
 echo (If the app is open, reload the page.) Run this again any time to pick up newer moves.
 echo.

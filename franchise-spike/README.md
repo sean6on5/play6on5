@@ -28,8 +28,9 @@ npm run dev
    - **Lines**: your eight lines as the game's Edit Lines has them. Each place offers only the
      players the game allows there; picking a skater already on the line swaps the two.
      **Build all lines from ratings** or go **Back to the league file's lines**.
-   - **Settings**: League Settings (including **Difficulty**: Easy, Standard, Hard, Very Hard,
-     Nightmare, which moves skaters' ratings in the games you play against the CPU), Controls, downloading the season, changing files, starting
+   - **Settings**: League Settings (including **Difficulty**: Original, Easy, Medium, Hard,
+     Expert, a bot that plays the CPU's team in the games you play against it; and **Ratings handicap**,
+     which moves skaters' ratings in those games), Controls, downloading the season, changing files, starting
      over.
    - **Advance** (bottom): sims the rest of today's games and moves to the next day. If your game
      today hasn't been played, it asks before simming it.
@@ -83,10 +84,20 @@ in a new season. Pick **NHL**, then **2026-27 (live)**, on the start page (reloa
 open). Run it again for newer moves before starting a season, not during one: like any prepared
 season, a season in progress from 2026-27 (live) loads its league file as it is now.
 
-Players keep their ratings and contracts (a traded player's contract goes with him). Someone the league
+Ratings get the same point shares adjustment as earlier seasons, from 2026-27 so far and 2025-26 (the
+NHL's own stats, read on each run). This season counts by its games, so it weighs more as the season
+goes on: 40 games beside a full 82 is a third. A player needs 20 games between the two seasons (2025-26
+counts only if he played 20 in it); without them he has his FHM ratings.
+
+Players keep their contracts (a traded player's contract goes with him). Someone the league
 file doesn't have is found in FHM's other players (`tools/data/live-rosters-pool-2026-27.json`), else
 gets a depth player's ratings and a league-minimum contract. Each run lists its moves in
 `public/presets/nhl-2026-27-live/live-report.txt`. Details: `tools/live-rosters.ts`.
+
+**World Juniors:** the same .bat reads the ten countries' 2027 World Juniors rosters from
+Wikipedia (`tools/wjc-rosters.ts`). They're the default rosters for the World Juniors in a 2026-27
+season, in Tournaments and in Play Now. Players are found in the FHM export and rated as the rest of
+the World Juniors pool. If the page can't be read, the rosters from last time are kept.
 
 ## League files
 
@@ -274,6 +285,10 @@ below. If you should be here and aren't, please open an issue.
   by **McMarkis**: the SNES patches behind many of the hacks.
 - The **NHL94 Match Viewer** project ([github.com/nhl94dotcom/NHL94MatchViewer](https://github.com/nhl94dotcom/NHL94MatchViewer), MIT):
   most of the fixes and their tests in the game, and the RAM addresses the box scores are read from.
+- The **SNES ROM bot** behind the Difficulty levels (`src/snes-rom-bot.ts`) is by **NHL94 Match Viewer** (MIT),
+  built on the NHL '94 SNES disassembly by **Abdul Ahmad** ([github.com/abdulahmad/NHL94SNES](https://github.com/abdulahmad/NHL94SNES))
+  and on the SA-1 build of the game by **McMarkis** (Mhopkinsinc). Disassembly support: **chaos**, **StaticEck**,
+  **McMarkis** and **Drezz**. Special thanks to **smozoma** and **kingraph**.
 - **smozoma** (Michael Capewell): hacks from smozROM ([github.com/nhl94dotcom/smozROM](https://github.com/nhl94dotcom/smozROM),
   GPL-3.0-or-later), by way of NOSE4Web.
 - **chaos**: the Genesis fighting patch ([github.com/Chaos81/nhl94-patches](https://github.com/Chaos81/nhl94-patches)),
@@ -313,7 +328,10 @@ below. If you should be here and aren't, please open an issue.
   contracts, schedules and team colours come from FHM save data and exports (`tools/fhm-season.ts`),
   gathered with the help of **Puck**, a modder on the NHL Legacy Overhaul server, who also compiled
   the jersey numbers (`tools/jersey-numbers.csv`) from FHM's historical database.
-- **NHL rosters** for "2026-27 (live)": the NHL's public (unofficial) roster API, `api-web.nhle.com`.
+- **NHL rosters and stats** for "2026-27 (live)": the NHL's public (unofficial) API, `api-web.nhle.com`.
+- **Wikipedia** ([2027 World Junior Ice Hockey Championships rosters](https://en.wikipedia.org/wiki/2027_World_Junior_Ice_Hockey_Championships_rosters),
+  [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)): who's on each country's 2026-27 World
+  Juniors roster, and their numbers (`tools/wjc-rosters.ts`).
 - **Hockey-Reference** ([hockey-reference.com](https://www.hockey-reference.com)): league scoring
   averages for simmed games, and the point shares method (`tools/point-shares.ts`).
 - **College Hockey News**: the KRACH ratings method ([collegehockeynews.com/info/?d=krach](https://www.collegehockeynews.com/info/?d=krach)).
@@ -336,5 +354,5 @@ No ROM is included: you need your own copy of the game.
 - snes9x2010 and Genesis Plus GX: their own **non-commercial** licences (above), with their source
   served beside them in `public/licenses`. The site must stay free: no charging for it, and no
   selling or bundling it in a commercial product.
-- Box score addresses and fixes: NHL94 Match Viewer (MIT). Genesis fighting: chaos's patch (MIT).
+- Box score addresses, fixes and the SNES ROM bot: NHL94 Match Viewer (MIT). Genesis fighting: chaos's patch (MIT).
 - No ROM is included. The BPS patch only turns the original game into the base ROM.

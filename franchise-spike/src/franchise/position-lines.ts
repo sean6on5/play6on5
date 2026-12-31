@@ -59,6 +59,40 @@ export function buildPositionLines(team: Team, game: GameConfig, which: number[]
   return { lines, changed }
 }
 
+// No line changes (Play Now, Sean 2026-12-31): the best three forwards and best two defencemen by
+// overall play all game, wherever their preferred positions are. The game plays the NLC line when
+// its Line Changes are off; the other lines stay as they are.
+//   - Best first, each takes his preferred position if it's open; anyone left (his position went to
+//     a better player, or he has none) takes a leftover spot, best first (C, LW, RW; LD, RD).
+//   - Three forwards of the same position: the best plays C, the next his preferred position (LW
+//     when that's C), the last what's left.
+export function withBestLine<T extends Team>(team: T, game: GameConfig): T {
+  const at = game.lineLabels.indexOf('NLC')
+  if (at < 0 || !team.lines[at]) return team
+  const ovr = (p: number) => overallRating(team.players[p - 1].attributes, false, game)
+  const ranked = (role: 'forward' | 'defence') => team.players.map((_, i) => i + 1).filter((p) => playerRole(team, p) === role).sort((a, b) => ovr(b) - ovr(a) || a - b)
+  const pref = (p: number, role: 'F' | 'D') => prefFor(team.players[p - 1] as Parameters<typeof prefOf>[0], role)
+  const forwards = ranked('forward'), top = forwards.slice(0, 3)
+  // A roster short of defencemen (Hamilton, 1924-25) has its next best forwards there.
+  const defence = [...ranked('defence'), ...forwards.slice(3)].slice(0, 2)
+  if (top.length < 3 || defence.length < 2) return team
+  const line = team.lines[at].slice()
+  const place = (players: number[], role: 'F' | 'D', spots: [Pref, number][]) => {
+    const open = new Map(spots), left: number[] = []
+    const put = (p: number, x: Pref) => { line[open.get(x)!] = p; open.delete(x) }
+    const same = players.length === 3 && !!pref(players[0], role) && players.every((p) => pref(p, role) === pref(players[0], role))
+    players.forEach((p, i) => {
+      const x = same && i === 0 ? 'C' : pref(p, role)
+      if (x && open.has(x)) put(p, x); else left.push(p)
+    })
+    for (const p of left) put(p, [...open.keys()][0])
+  }
+  place(top, 'F', [['C', C], ['LW', LW], ['RW', RW]])
+  place(defence, 'D', [['LD', LD], ['RD', RD]])
+  line[EA] = forwards.slice(3).find((p) => !defence.includes(p)) ?? line[EA]   // on when the goalie is pulled: the next best forward
+  return { ...team, lines: team.lines.map((l, i) => (i === at ? line : l)) }
+}
+
 function planLines(team: Team, game: GameConfig, empty: boolean[][], prefs: (Pref | undefined)[]): (number[] | null)[] {
   const labels = game.playerAttributeLabels
   const score = (p: number, w: Weights) => labels.reduce((sum, label, a) => sum + (w[label] ?? 0) * team.players[p - 1].attributes[a], 0)

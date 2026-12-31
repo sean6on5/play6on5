@@ -11,7 +11,7 @@ import {
   type Season, type SeasonTeam, type GameResult, type SimSettings, type StandingRow,
 } from '../franchise/season'
 import { leagueAverages, type LeagueAverages } from '../franchise/sim'
-import { redatePast, confRoundDates, confWeekends, nationalRoundDates, PLAYOFF_FORMATS, playoffKind, seriesOfGame, startPlayoffs, updatePlayoffs, type Playoffs, type PlayoffFormat, type Series, type SeriesFormat } from '../franchise/playoffs'
+import { redatePast, confRoundDates, confWeekends, nationalRoundDates, PLAYOFF_FORMATS, playoffKind, byesFor, mcintyreFits, seriesOfGame, startPlayoffs, updatePlayoffs, type Playoffs, type PlayoffFormat, type Series, type SeriesFormat } from '../franchise/playoffs'
 import type { LeagueSettings } from '../league'
 import { krach, type KrachRow } from '../franchise/rankings'
 import type { BoxScore } from '../boxscore'
@@ -112,7 +112,9 @@ export interface FranchiseSave {
   trades?: { date: string; teams: [string, string]; gave: [string[], string[]] }[]
   budgetBase?: { year: number; avg: number } // the league's average payroll when budgets were first set (trades.ts budgetAverage)
   capGrowth?: Record<number, number>          // the cap's growth drawn for seasons after 2026-27 (cap.ts)
-  signedFreeAgents?: Record<string, string>   // free agents signed by computer teams (trades.ts): name -> team
+  signedFreeAgents?: Record<string, string>   // free agents signed during the season (trades.ts, nhl-fa-sign.ts): name -> team
+  // The user's own signings among them (Sean 2026-12-31, nhl-fa-sign.ts), by team: kept with its prospects.
+  faSignings?: Record<string, PoolPlayer[]>
   callUps?: { date: string; team: string; name: string; how: string }[]
   tradesRolled?: string                      // the last day computer teams' trades were rolled for (trades.ts)
   // Trade offers computer teams have made to the user's team (trades.ts cpuOffer, Sean 2026-12-10), open until `expires`.
@@ -168,11 +170,11 @@ export class Franchise {
   league: League
   private averages: LeagueAverages | null = null
   // The format the playoffs start with (League Settings); fixed once they've started.
-  get playoffRules(): { format: PlayoffFormat; teams?: number; reseed: boolean; rounds: SeriesFormat[]; sites: (string | null)[] } {
+  get playoffRules(): { format: PlayoffFormat; teams?: number; reseed: boolean; mcintyre: boolean; clarkson: boolean; rounds: SeriesFormat[]; sites: (string | null)[] } {
     const s = this.save.leagueSettings
     const k = playoffKind(s?.playoffFormat ?? 'nhl', s?.playoffTeams)
     const reseedable = PLAYOFF_FORMATS.find((p) => p.key === k.format)?.reseedable ?? false
-    return { format: k.format, teams: k.teams, reseed: !!s?.reseed && reseedable, rounds: s?.roundFormats ?? [], sites: s?.playoffSites ?? [] }
+    return { format: k.format, teams: k.teams, reseed: !!s?.reseed && reseedable, mcintyre: !!s?.mcintyre && mcintyreFits(k.format, k.teams), clarkson: !!s?.clarkson && !(s?.mcintyre && mcintyreFits(k.format, k.teams)), rounds: s?.roundFormats ?? [], sites: s?.playoffSites ?? [] }
   }
 
   // The league files' league; baseLeague is it with the added teams and the draft's departures.
@@ -561,6 +563,8 @@ export class Franchise {
     // Draft picks join their team's prospects (and can be traded like any other).
     const taken = new Set<string>()
     for (const [team, list] of Object.entries(this.save.drafted ?? {})) for (const p of list) { taken.add(p.name); (prospects[moved[p.name] ?? team] ??= []).push(p) }
+    // Free agents the user signed during the season.
+    for (const [team, list] of Object.entries(this.save.faSignings ?? {})) for (const p of list) (prospects[moved[p.name] ?? team] ??= []).push(p)
     // Prospects signed since (their first contract, and now in the AHL).
     const pc = this.save.prospectContracts
     if (pc) for (const list of Object.values(prospects)) list.forEach((p, i) => { const s = pc[p.name]; if (s) list[i] = { ...p, bio: { ...p.bio, contract: s.contract, league: s.league, team: s.club } } })
@@ -675,7 +679,7 @@ export class Franchise {
     if (held.length && !this.save.playoffs) {
       if (!this.save.confTournaments) {
         this.save.confTournaments = {}
-        for (const { name, t } of held) this.save.confTournaments[name] = { ...startPlayoffs(this.conferenceStandings(name), this.structure, 'league16', t.reseed, t.rounds, t.teams), sites: t.sites }
+        for (const { name, t } of held) this.save.confTournaments[name] = { ...startPlayoffs(this.conferenceStandings(name), this.structure, 'league16', t.reseed, t.rounds, t.teams, t.mcintyre), sites: t.sites }
       }
       for (const po of Object.values(this.save.confTournaments)) {
         const dates = confRoundDates(po, confFinal())
@@ -686,7 +690,7 @@ export class Franchise {
       if (!Object.values(this.save.confTournaments).every((po) => po.champion || po.error)) return
     }
     if (!this.save.playoffs) {
-      this.save.playoffs = this.isCollege && this.collegeRules ? this.startNational() : startPlayoffs(this.standings(), this.structure, this.playoffRules.format, this.playoffRules.reseed, this.playoffRules.rounds, this.playoffRules.teams)
+      this.save.playoffs = this.isCollege && this.collegeRules ? this.startNational() : startPlayoffs(this.standings(), this.structure, this.playoffRules.format, this.playoffRules.reseed, this.playoffRules.rounds, this.playoffRules.teams, this.playoffRules.mcintyre)
       this.save.playoffs.sites = this.playoffRules.sites.slice()
     }
     const natDates = this.isCollege && this.collegeRules ? nationalRoundDates(this.save.playoffs, nationalFinal()) : undefined
@@ -728,9 +732,13 @@ export class Franchise {
   // champion; its regular-season champion where it has no tournament, or still to play: the leader
   // so far), then the best others by KRACH up to the playoffs' number of teams, seeded 1-N by KRACH
   // within the field. Best first.
-  nationalField(): { rows: StandingRow[]; bids: { conf: string; key: string }[]; cut: string[]; out: string[] } {
+  // The Clarkson rule (Sean 2026-12-31, Settings > League): a team that won both its conference's
+  // regular season and its tournament gets a first-round bye. They take the byes the field has, ahead
+  // of better-ranked teams; when it has too few (16 teams have none), it gives up its last at-large
+  // places to make them, a place a bye. `byes`: those teams, best first.
+  nationalField(): { rows: StandingRow[]; bids: { conf: string; key: string }[]; cut: string[]; out: string[]; byes: string[] } {
     const ranked = this.nationalRanking(), place = new Map(ranked.map((r, i) => [r.key, i]))
-    const n = Math.max(2, Math.min(ranked.length, this.playoffRules.teams ?? 16))
+    let n = Math.max(2, Math.min(ranked.length, this.playoffRules.teams ?? 16))
     const bids: { conf: string; key: string }[] = []
     for (const { name, t } of this.conferenceTournaments()) {
       if (!t.autoBid) continue
@@ -739,18 +747,40 @@ export class Franchise {
     }
     bids.sort((a, b) => place.get(a.key)! - place.get(b.key)!)
     const bidKeys = new Set(bids.map((b) => b.key))
+    let byes: string[] = []
+    if (this.playoffRules.clarkson) {
+      const size = n + byesFor(n)
+      byes = this.doubleChampions().sort((a, b) => place.get(a)! - place.get(b)!)
+      // Always over half the bracket, nor below the auto-bids.
+      n = Math.max(Math.min(n, size - byes.length), Math.min(n, bids.length), size / 2 + 1)
+    }
     const keep = bids.slice(0, n).map((b) => b.key), cut = bids.slice(n).map((b) => b.key)
     const atLarge = ranked.filter((r) => !bidKeys.has(r.key)).slice(0, n - keep.length).map((r) => r.key)
     const inField = new Set([...keep, ...atLarge])
     // The first four out: the best-ranked teams not in the field.
     const out = ranked.filter((r) => !inField.has(r.key)).slice(0, 4).map((r) => r.key)
-    return { rows: this.apartByConference(ranked.filter((r) => inField.has(r.key))), bids: bids.slice(0, n), cut, out }
+    let rows = ranked.filter((r) => inField.has(r.key)), protect = 0
+    if (byes.length) {
+      protect = byesFor(rows.length)
+      byes = byes.filter((k) => inField.has(k)).slice(0, protect)
+      // The top seeds are the byes: these teams, then the best others.
+      const first = new Set([...byes, ...rows.filter((r) => !byes.includes(r.key)).slice(0, protect - byes.length).map((r) => r.key)])
+      rows = [...rows.filter((r) => first.has(r.key)), ...rows.filter((r) => !first.has(r.key))]
+    }
+    return { rows: this.apartByConference(rows, protect), bids: bids.slice(0, n), cut, out, byes }
+  }
+  // The teams that won both their conference's regular season (its conference record) and its tournament.
+  private doubleChampions(): string[] {
+    return this.conferenceTournaments().flatMap(({ name, t }) => {
+      const champ = t.on ? this.save.confTournaments?.[name]?.champion : undefined
+      return champ && this.conferenceStandings(name)[0]?.key === champ ? [champ] : []
+    })
   }
   // As the NCAA places its field (Sean 2026-11-25): no first-round game between two teams of the
   // same conference, and at most two of a conference in a region (a quarter of the bracket). Fixed
   // by swapping teams a seed or two apart (8 and 9 for 8 and 10, say), the top 4 seeds staying put.
-  // Independents aren't a conference.
-  private apartByConference(rows: StandingRow[]): StandingRow[] {
+  // Independents aren't a conference. `byes`: no swap moves a team in or out of that many top seeds.
+  private apartByConference(rows: StandingRow[], byes = 0): StandingRow[] {
     const confOf = (k: string) => { const c = this.byKey.get(k)?.conference; return c && c !== 'Independents' ? c : undefined }
     const clashes = (order: StandingRow[]) => {
       const r0 = startPlayoffs(order, this.structure, 'league16', false, this.playoffRules.rounds, order.length).rounds[0] ?? []
@@ -769,6 +799,7 @@ export class Franchise {
     for (let pass = 0; pass < 24 && now > 0; pass++) {
       let best: { order: StandingRow[]; n: number } | null = null
       for (const gap of [1, 2]) for (let i = 4; i + gap < order.length; i++) {
+        if (i < byes && i + gap >= byes) continue
         const next = order.slice(); [next[i], next[i + gap]] = [next[i + gap], next[i]]
         const n = clashes(next)
         if (n < (best?.n ?? now)) best = { order: next, n }
@@ -780,8 +811,9 @@ export class Franchise {
   }
   private startNational(): Playoffs {
     const field = this.nationalField()
-    const po = startPlayoffs(field.rows, this.structure, 'league16', this.playoffRules.reseed, this.playoffRules.rounds, field.rows.length)
+    const po = startPlayoffs(field.rows, this.structure, 'league16', this.playoffRules.reseed, this.playoffRules.rounds, field.rows.length, this.playoffRules.mcintyre)
     po.bids = field.bids.map((b) => b.key)
+    if (this.playoffRules.clarkson) po.clarkson = field.byes
     return po
   }
   // The series a playoff game is in, and the conference tournament it's part of (if one).

@@ -159,15 +159,18 @@ button, select, input, .toggle, .tabs button, kbd { border-radius: 0 !important;
 
 /* ------------------------------------------------------------------ NHL 94 colours */
 :root {
-  --bg: #d8fcf8;
-  --panel: rgba(32, 32, 32, .75);
+  --bg: #00109c;
+  --panel: rgba(0, 4, 40, .74);
+  --solid: #040a30;                   /* menus, pop-ups and photos: the same navy, not see-through */
   --line: rgba(255, 255, 255, .14);   /* rules inside panels */
   --edge: #000;                       /* the border of everything that floats */
   --text: #fff; --muted: #c4c4c4;
-  --button: #db496d; --button-hover: #6d92db;
+  --gold: #c5a552;
+  --button: linear-gradient(135deg, #bd9c4a, #c5a552 25%, #e6ce6b 50%, #c5a552 75%, #bd9c4a) #c5a552;
+  --button-ink: #000; --button-hover: #6d92db;
 }
 /* :root, not html: the earlier :root rule would win over a plain html one. */
-:root { min-height: 100%; background: #d8fcf8 url("/site-background.png") center / cover no-repeat fixed; image-rendering: pixelated; }
+:root { min-height: 100%; background: #00109c url("/site-background.jpg") center / cover no-repeat fixed; image-rendering: pixelated; }
 body { min-height: 100vh; }
 
 /* Everything that floats: square, dark glass, black edge. */
@@ -177,12 +180,12 @@ header.top, .panel, .card, .day-bar, dialog, footer, .tabs button.on {
 .card, .card.next { background: rgba(0, 0, 0, .3); border-color: var(--edge); }
 header.top { border-width: 0 0 2px; }
 footer { margin: 0 auto 20px; max-width: 1000px; padding: 8px 12px; color: var(--muted); }
-.day-bar { backdrop-filter: blur(2px); }
+.day-bar { background: rgba(4, 10, 48, .95); }
 .tabs button.on { border-bottom: none; color: #fff; position: relative; top: 2px; }
 
-/* Buttons: pink with white text; blue with black text under the pointer. */
+/* Buttons: the SNES menus' gold with black text. The bevel is at the end of this file. */
 button, button.primary, .day-bar button, td.buttons button, .toggle button, .tabs button {
-  background: var(--button); color: #fff; border: 2px solid var(--edge); border-radius: 0 !important; font-weight: 400;
+  background: var(--button); color: var(--button-ink); border: 2px solid var(--edge); border-radius: 0 !important; font-weight: 400;
 }
 button:hover:not(:disabled), button.primary:hover:not(:disabled), .toggle button:hover, .tabs button:hover:not(.on) {
   background: var(--button-hover); color: #000;
@@ -199,14 +202,14 @@ button.bind:hover { background: rgba(0, 0, 0, .65); color: #fff; border-color: v
 
 /* Fields */
 select, input[type=file] { background: rgba(0, 0, 0, .45); color: #fff; border: 1px solid #000; }
-select option { background: #202020; color: #fff; }
+select option { background: var(--solid); color: #fff; }
 /* Every text and number box in the style of the dropdowns (Sean 2026-12-04). */
 input[type=text], input[type=number], input:not([type]) { font: inherit; color: #fff; background: rgba(0, 0, 0, .45); border: 1px solid #000; border-radius: 0; padding: 6px 10px; }
 kbd { background: rgba(0, 0, 0, .45); border-color: #000; }
 dialog::backdrop { background: rgba(0, 0, 0, .5); }
 
 /* File pickers' own button, like the others. */
-input[type=file]::file-selector-button { font: inherit; background: var(--button); color: #fff; border: 2px solid #000; border-radius: 0; padding: 4px 10px; margin-right: 10px; cursor: pointer; }
+input[type=file]::file-selector-button { font: inherit; background: var(--button); color: var(--button-ink); border: 2px solid #000; border-radius: 0; padding: 4px 10px; margin-right: 10px; cursor: pointer; }
 input[type=file]::file-selector-button:hover { background: var(--button-hover); color: #000; }
 label .label-text code { display: inline; }
 /* Standings: the menu font is wide, so these tables run smaller and don't wrap. */
@@ -352,12 +355,12 @@ h2 .note, h3 .note { font-size: 12px; }
 #skip-log img.banner, #skip-log .banner-text { width: 88px; height: 16px; }
 @media (max-width: 1000px) { .skip-body { grid-template-columns: 1fr; } }
 /* Dialogs sit over the page: nearly solid, so the page doesn't show through. */
-dialog { background: rgba(32, 32, 32, .97); }
+dialog { background: rgba(4, 10, 48, .98); }
 
 /* Team / League switches look like the page tabs: a row of tabs on a line, the open one see-through. */
 .toggle { display: flex; gap: 6px; align-items: flex-end; border: none; border-bottom: 2px solid rgba(255, 255, 255, .25);
   padding: 0 2px; margin: 0 0 14px; overflow: visible; background: none; }
-.toggle button { border: 2px solid #000 !important; border-bottom: none !important; padding: 7px 16px 6px; background: var(--button); color: #fff; }
+.toggle button { border: 2px solid #000 !important; border-bottom: none !important; padding: 7px 16px 6px; background: var(--button); color: var(--button-ink); }
 .toggle button:hover { background: var(--button-hover); color: #000; }
 .toggle button.on, .toggle button.on:hover { background: transparent; color: #fff; border-color: rgba(255, 255, 255, .25) !important;
   margin-bottom: -2px; padding-bottom: 8px; }
@@ -379,14 +382,14 @@ button.bind:hover { background: rgba(0, 0, 0, .65) !important; }
 /* ------------------------------------------------------------------ Lines: player cards */
 .lines-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
 .lines-head .toggle { flex: 1; margin-bottom: 0; }
-.lines-message { background: #db496d; color: #fff; padding: 6px 10px; margin: 8px 0; }
+.lines-message { background: var(--gold); color: #000; padding: 6px 10px; margin: 8px 0; }
 table.line-cards { border-collapse: separate; border-spacing: 8px 6px; margin: 0 -8px; width: auto; }
 table.line-cards th { text-align: left; font-weight: 400; color: var(--muted); padding: 0 6px 0 0; border: none; white-space: nowrap; }
 table.line-cards thead th { text-align: center; }
 table.line-cards td { border: none; padding: 0; }
 td.slot-off { color: var(--muted); text-align: center; }
-.pcard { width: 190px; box-sizing: border-box; padding: 6px 8px; background: #1b2433; border: 2px solid #000; cursor: grab; user-select: none; text-align: left; }
-.pcard.forward { border-left: 6px solid #db496d; }
+.pcard { width: 190px; box-sizing: border-box; padding: 6px 8px; background: #0a1548; border: 2px solid #000; cursor: grab; user-select: none; text-align: left; }
+.pcard.forward { border-left: 6px solid var(--gold); }
 .pcard.defence { border-left: 6px solid #6d92db; }
 .pcard.goalie { border-left: 6px solid #fff; }
 .pcard.empty { color: var(--muted); text-align: center; cursor: default; min-height: 42px; }
@@ -416,7 +419,7 @@ td.slot-off { color: var(--muted); text-align: center; }
 .pcard .pc-meta span { flex: 1; padding: 2px 0; }
 .pcard .pc-meta span + span { border-left: 1px solid rgba(255,255,255,.15); }
 .pcard .pc-season { font-size: 11px; color: var(--muted); margin: 0; padding: 0 4px; }
-.pcard.forward .pc-meta span:first-child { color: #f08aa5; }
+.pcard.forward .pc-meta span:first-child { color: #e6ce6b; }
 .pcard.defence .pc-meta span:first-child { color: #9db7ea; }
 .pcard.empty { min-height: 96px; display: grid; place-items: center; }
 /* Lines centred in their boxes, like the lists under them. */
@@ -454,7 +457,7 @@ table.line-cards td { vertical-align: top; }
 .bracket { display: flex; gap: 18px; align-items: stretch; overflow-x: auto; padding-bottom: 6px; }
 .bracket .round { display: flex; flex-direction: column; justify-content: space-around; gap: 10px; min-width: 250px; }
 .bracket .round h4 { margin: 0 0 4px; text-align: center; font-weight: 400; color: var(--muted); }
-.bracket .series { border: 2px solid #000; background: #1b2433; }
+.bracket .series { border: 2px solid #000; background: #0a1548; }
 .bracket .sr { display: flex; align-items: center; gap: 8px; padding: 4px 8px; }
 .bracket .sr + .sr { border-top: 1px solid rgba(255, 255, 255, .15); }
 .bracket .sr .seed { width: 2.6em; color: var(--muted); font-size: 12px; text-align: right; }
@@ -506,7 +509,7 @@ table.line-cards td { vertical-align: top; }
 .wide-input { min-width: 320px; text-transform: uppercase; }
 canvas.px { image-rendering: pixelated; display: block; }
 button.small, label.button.small { padding: 4px 10px; font-size: .9em; }
-label.button { display: inline-block; cursor: pointer; background: var(--button); color: #fff; border: 2px solid var(--edge); padding: 6px 14px; }
+label.button { display: inline-block; cursor: pointer; background: var(--button); color: var(--button-ink); border: 2px solid var(--edge); padding: 6px 14px; }
 label.button:hover { background: var(--button-hover); color: #000; }
 button.on { background: var(--button-hover); color: #000; }
 
@@ -640,7 +643,7 @@ p.error, span.error, .note.error { color: #ff9a8a; }
 .pc-view { margin-bottom: .6rem; }
 .pc { display: grid; grid-template-columns: 170px minmax(280px, 1fr) minmax(260px, 400px); grid-template-areas: "photo id id" "groups groups chart"; gap: 14px 22px; align-items: start; }
 .pc-photo { grid-area: photo; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
-.pc-photo canvas { background: #1d2326; border: 3px solid rgba(255,255,255,.25); image-rendering: pixelated; }
+.pc-photo canvas { background: var(--solid); border: 3px solid rgba(255,255,255,.25); image-rendering: pixelated; }
 .pc-photo .buttons { display: flex; gap: 6px; flex-wrap: nowrap; }
 .pc-photo .button.small, .pc-photo button.small { font-size: .72em; padding: .25rem .5rem; white-space: nowrap; }
 .pc-photo #pc-default { width: 100%; max-width: 156px; }
@@ -680,15 +683,15 @@ select.pc-rate.r2, select.pc-rate.f3 { color: #f0b36a; }
 select.pc-rate.r1, select.pc-rate.f2 { color: #f08a6a; }
 select.pc-rate.r0, select.pc-rate.f1 { color: #ff6b6b; }
 select.pc-rate.f0 { color: #9aa; font-weight: 400; }
-select.pc-rate option, .pc select option, .te-players select option { color: #eee; background: #1d2326; }
+select.pc-rate option, .pc select option, .te-players select option { color: #eee; background: var(--solid); }
 @media (max-width: 900px) { .pc { grid-template-columns: 1fr; grid-template-areas: "photo" "id" "groups" "chart"; } }
 .pc-groups.goalie { grid-template-columns: repeat(2, minmax(170px, 260px)); }
 
 /* A player's photo and ratings on hover (player-hover.ts) */
 .who { cursor: help; border-bottom: 1px dotted rgba(255,255,255,.35); }
-.player-tip { position: absolute; z-index: 50; width: 300px; padding: 10px 12px 4px; background: #1d2326; border: 2px solid rgba(255,255,255,.3); box-shadow: 0 6px 24px rgba(0,0,0,.6); pointer-events: none; }
+.player-tip { position: absolute; z-index: 50; width: 300px; padding: 10px 12px 4px; background: var(--solid); border: 2px solid rgba(255,255,255,.3); box-shadow: 0 6px 24px rgba(0,0,0,.6); pointer-events: none; }
 .player-tip .tip-head { display: flex; gap: 10px; align-items: center; }
-.player-tip .tip-photo { width: 112px; height: 112px; image-rendering: pixelated; background: #2a3236; border: 2px solid rgba(255,255,255,.2); flex: none; }
+.player-tip .tip-photo { width: 112px; height: 112px; image-rendering: pixelated; background: #0f1c5c; border: 2px solid rgba(255,255,255,.2); flex: none; }
 .player-tip .tip-name { font-weight: 700; font-size: 1.05em; }
 .player-tip .tip-ovr { display: inline-block; margin-top: 4px; font-weight: 800; padding: .05rem .45rem; background: rgba(255,255,255,.12); border-radius: 4px; }
 .player-tip .pc-spider { width: 100%; }
@@ -704,7 +707,7 @@ select.pc-rate.plain { color: #e8e8e8; font-weight: 600; }
 .player-tip .tip-team { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 .player-tip .tip-team img.banner { width: 176px; height: 32px; }
 .team-grades { display: flex; gap: 6px; }
-.tg-card { width: 112px; background: #1b2433; border: 2px solid #000; text-align: center; }
+.tg-card { width: 112px; background: #0a1548; border: 2px solid #000; text-align: center; }
 .tg-grade { font-size: 22px; font-weight: 700; color: #000; padding: 3px 0 2px; border-bottom: 2px solid #000; }
 .tg-name { font-size: 11px; padding: 4px 3px 5px; white-space: nowrap; }
 
@@ -983,6 +986,7 @@ img.flag { height: 14px; width: auto; vertical-align: middle; border: 1px solid 
 .bracket .sr img.banner, .bracket .sr .banner-text { width: 100%; max-width: 176px; height: auto; aspect-ratio: 11 / 2; }
 .bracket .sr .seed { width: 1.4em; flex: 0 0 auto; }
 .bracket .sr .wins { flex: 0 0 auto; }
+.mc-group { margin-top: 18px; }
 .ls-prime { grid-template-columns: repeat(2, max-content); gap: 8px 24px; } .ls-prime input { width: 80px; }
 [data-plan] { width: 400px; }
 .tm-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 12px; }
@@ -1043,6 +1047,9 @@ img.flag { height: 14px; width: auto; vertical-align: middle; border: 1px solid 
 .go-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px 18px; align-items: end; }
 .go-grid label { display: flex; flex-direction: column; gap: 4px; }
 .go-grid label.check, .go-remember { flex-direction: row; align-items: center; gap: 8px; }
+/* Penalties and Offsides share one place in the grid, level with the dropdowns beside them (Sean 2026-12-30). */
+.go-checks { display: flex; align-items: center; justify-content: center; gap: 20px; min-height: 34px; }
+.go-grid .go-checks label.check { margin: 0; white-space: nowrap; }
 .go-remember { display: flex; justify-content: center; margin-top: 10px; }
 .go-locked { padding: 4px 0; opacity: .85; }
 /* Continue (Sean 2026-11-27): centred, the date on one line. */
@@ -1099,7 +1106,7 @@ img.flag { height: 16px; width: auto; vertical-align: middle; margin-right: 6px;
 .os-group button.on { border-color: var(--accent); }
 .os-scroll { max-height: 62vh; overflow: auto; }
 table.os-table { width: 100%; border-collapse: collapse; }
-table.os-table th { position: sticky; top: 0; background: #0d1520; text-align: left; }
+table.os-table th { position: sticky; top: 0; background: var(--solid); text-align: left; }
 table.os-table th, table.os-table td { padding: 6px 10px; vertical-align: middle; white-space: nowrap; text-align: left !important; }
 table.os-table td.os-mot { white-space: normal; min-width: 200px; }
 table.os-table td .note { display: block; margin-top: 3px; }
@@ -1133,7 +1140,7 @@ table.recap-table th, table.recap-table td { padding: 6px 10px; text-align: left
 .recap-photo { grid-area: photo; align-self: center; }
 .recap-spider { grid-area: spider; }
 .recap-award-info { display: flex; flex-direction: column; gap: 5px; }
-.recap-photo { width: 112px; height: 112px; image-rendering: pixelated; background: #2a3236; border: 2px solid rgba(255,255,255,.2); }
+.recap-photo { width: 112px; height: 112px; image-rendering: pixelated; background: #0f1c5c; border: 2px solid rgba(255,255,255,.2); }
 .recap-spider .pc-spider { width: 230px; display: block; }
 .recap-award + .recap-award { padding-top: 18px; border-top: 1px solid rgba(255,255,255,.12); }
 /* NHL: the four awards across the page, two by two (Sean 2026-12-04). */
@@ -1161,7 +1168,7 @@ table.recap-table tr.hl td { background: rgba(255,210,74,.12); }
 .recap-facts { display: flex; align-items: center; gap: 8px; }
 .recap-facts img.flag { height: 16px; width: auto; }
 /* World Juniors knockout (wjc-page.ts): banner-sized country tags */
-.bracket .wjc-banner { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 10px; line-height: 1; padding: 0 6px; background: #2a3546; }
+.bracket .wjc-banner { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 10px; line-height: 1; padding: 0 6px; background: #0f1c5c; }
 .bracket .wjc-banner img.flag { height: 12px; width: auto; }
 .wjc-rel-title { margin: 18px 0 8px; }
 .bracket.wjc-rel .round { justify-content: flex-start; }
@@ -1345,8 +1352,8 @@ body.tournament-mode #hub-tabs { justify-content: flex-end; }
 /* Teams > Create a school: the menu of pre-built schools (teams-page.ts pickSchool). */
 .nt-import { display: grid; grid-template-columns: max-content 1fr; align-items: center; gap: 8px 14px; margin: 0 0 14px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
 .school-dialog { box-sizing: border-box; max-width: 1080px; width: 94vw; }
-.sd-find { display: flex; flex-wrap: wrap; gap: 10px; position: sticky; top: -18px; z-index: 1; padding: 10px 0; background: #202020; }
-.sd-find input { flex: 1 1 240px; min-width: 0; box-sizing: border-box; height: 36px; font: inherit; color: var(--text); background: #0f0f0f; border: 1px solid var(--line); padding: 6px 10px; }
+.sd-find { display: flex; flex-wrap: wrap; gap: 10px; position: sticky; top: -18px; z-index: 1; padding: 10px 0; background: var(--solid); }
+.sd-find input { flex: 1 1 240px; min-width: 0; box-sizing: border-box; height: 36px; font: inherit; color: var(--text); background: rgba(0, 0, 0, .45); border: 1px solid var(--line); padding: 6px 10px; }
 .sd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
 .sd-school { display: flex; align-items: center; gap: 12px; padding: 8px 10px; text-align: left; min-width: 0; color: var(--text); background: rgba(255, 255, 255, .07); border: 1px solid var(--line); }
 .sd-school:hover:enabled, .sd-school:focus-visible { color: #000; background: var(--button-hover); }
@@ -1364,3 +1371,26 @@ label.sd-school { cursor: pointer; }
 .setup-card summary { cursor: pointer; }
 .setup-card > button { flex: none; }
 @media (max-width: 700px) { .nt-import { grid-template-columns: 1fr; justify-items: start; } }
+
+/* ------------------------------------------------------------------ SNES menu bevel (Sean 2026-12-30)
+   Taken from the game's own gold menu squares: lit on the left and bottom, shaded on the top and right,
+   three steps deep. The border is the outer two pixels and the inset shadow is the third.
+   Swatches, text links, key bindings and the school cards aren't gold buttons, so they are left out. */
+button:not(.link, .bind, .te-brush, .pe-swatch, .sd-school), label.button, #hub > .tabs button, #start-tabs button, .toggle button {
+  border: 2px solid !important; border-color: #734208 #845219 #d6b55a #e6ce6b !important;
+  box-shadow: inset 1px 0 #ffe67b, inset 0 -1px #ffe67b, inset 0 1px #946b29, inset -1px 0 #946b29;
+}
+input[type=file]::file-selector-button { border-color: #734208 #845219 #d6b55a #e6ce6b; }
+/* The selected one keeps its blue and is pushed in: the same bevel in blue, turned over. */
+button.on:not(.link, .bind, .te-brush, .pe-swatch, .sd-school), #hub > .tabs button.on, #start-tabs button.on, .toggle button.on {
+  border-color: #a9c1f2 #a9c1f2 #2c4684 #2c4684 !important;
+  box-shadow: inset 1px 0 #3f5fa6, inset 0 -1px #3f5fa6, inset 0 1px #c6d6f8, inset -1px 0 #c6d6f8;
+}
+/* Small print and coloured lettering on a button takes the button's own colour, so it reads on the gold. */
+button:not(.sd-school) .note, button:not(.sd-school) .tag, .os-filters button[data-stars] { color: inherit; }
+.os-filters button[data-stars] { color: var(--button-ink); }
+button.danger { color: #6b0000; }
+/* Links were the browser's blue, which is lost on this background. */
+a { color: #efd673; }
+/* A black edge doesn't show on the dark panels, so boxes to fill in and dropdowns get a blue one. */
+select, input[type=text], input[type=number], input[type=file], input[type=date], input:not([type], .align-name, .te-alt-name), .ask-input { border-color: #33479c !important; }

@@ -10,6 +10,8 @@ import { flagHtml } from './flags'
 import { fictionalClass, classLabel } from './fictional-class'
 import { tradeContext, type TradeContext } from './trades'
 import { isUnsigned, canSignProspect, elcTerms, signProspect } from './nhl-prospect-sign'
+import { faSigningOpen, faSalary, canSignFa, signFa } from './nhl-fa-sign'
+import { behindCurtain, curtainWhy } from '../franchise/iron-curtain'
 import { ask } from './ask'
 let making = false
 
@@ -40,6 +42,8 @@ export function renderPoolsPage(el: HTMLElement, f: Franchise, game: GameConfig,
   const said = note; note = ''
   // Signing your prospects with no contract (nhl-prospect-sign.ts): during the season (Sean 2026-12-13).
   const signOpen = !!extra && !f.settingUp && !f.seasonOver() && team === f.user.key && view === 'prospects'
+  // Signing free agents for your team, during the season (nhl-fa-sign.ts, Sean 2026-12-31).
+  const faOpen = !!extra && view === 'free' && faSigningOpen(f)
   let ctx: TradeContext | undefined
   const tctx = () => (ctx ??= tradeContext(f, game))
   const list: PoolPlayer[] = view === 'next' ? (f.save.fictional?.players ?? []) as unknown as PoolPlayer[] : view === 'roster' || !extra ? rosterOf(f, team, game) : view === 'prospects' ? extra.prospects[team] ?? [] : view === 'free' ? extra.freeAgentPool : extra.draftPool
@@ -48,7 +52,7 @@ export function renderPoolsPage(el: HTMLElement, f: Franchise, game: GameConfig,
   const intro = {
     roster: `The team's game roster as it stands (${list.length} of 26), goalies, forwards and defence, each by overall.${team === f.user.key && extra ? ' Prospects you called up can be sent down here or on Prospects.' : ''}`,
     prospects: `Each team's best 6 forwards, 4 defencemen and 2 goalies by potential who aren't on its game roster: drafted players whose rights it holds, players signed to it in the minors, and its NHL roster's extras.${team === f.user.key ? ` <b>Call up</b> puts an AHL prospect (or an NHL roster extra) on your roster (26 players at most: 4 goalies, 15 forwards, 15 defencemen); put him in your lines on the Lines tab. Prospects in junior, college or Europe join in the offseason. <b>Sign</b> gives a prospect with no contract an entry-level deal ${signOpen ? 'from this season' : 'during the season, or in the off-season\'s re-sign phase'}: he joins your AHL club and can be called up.` : ''}`,
-    free: 'The best 100 players who could sign with any NHL team: 20 or older, on no NHL team, signed to none, their rights held by none.',
+    free: 'The best 100 players who could sign with any NHL team: 20 or older, on no NHL team, signed to none, their rights held by none.' + (faOpen ? ` <b>Sign</b> brings one to ${esc(f.name(f.user.key))} for the rest of the season at his market value: he joins your roster if there's room, otherwise your AHL club, and is up for a new deal after the season. Open until the regular season ends.` : ''),
     draft: `The best 120 players by potential who can be drafted this season: never drafted, 18 by September 15 and under 20 now. Their ratings are placed on the NHL's curve.`,
     next: f.isCollege
       ? `Next season's recruits: fictional players, one for each expected departure (graduates and pro signings at 50% or more) plus 20%, modelled on the 2025-26 and 2026-27 freshmen: nationalities, positions, names and hometowns in the freshmen's proportions, ratings from a freshman at the same position, moved a little.`
@@ -88,19 +92,28 @@ export function renderPoolsPage(el: HTMLElement, f: Franchise, game: GameConfig,
   }
   const head = (k: SortKey, label: string, title = '') => `<th class="sortable${sortBy === k ? ' sorted' : ''}" data-sort="${k}"${title ? ` title="${title}"` : ''}>${label}${sortBy === k ? (sortDown ? ' -' : ' +') : ''}</th>`
   const signButton = (p: PoolPlayer) => {
+    if (behindCurtain(p, season)) return held(p)
     const t = elcTerms(tctx(), p, false), can = canSignProspect(tctx(), team, p)
     return `<button class="small" data-sign="${esc(p.name)}"${can.ok ? '' : ` disabled title="${esc(can.why ?? '')}"`}>Sign: ${money(t.salary)} x ${t.years}</button>`
   }
+  const season = Number(f.structure.season?.slice(0, 4))
+  const held = (p: PoolPlayer) => `<span class="note" title="${esc(curtainWhy(p.name))}">Behind the Iron Curtain</span>`
+  const faButton = (p: PoolPlayer) => {
+    if (behindCurtain(p, season)) return held(p)
+    const can = canSignFa(tctx(), p)
+    return `<button class="small" data-sign-fa="${esc(p.name)}"${can.ok ? '' : ` disabled title="${esc(can.why ?? '')}"`}>Sign: ${money(faSalary(tctx(), p))}</button>`
+  }
+  const acts = mine || faOpen   // the column of buttons
   const row = (p: PoolPlayer, _i: number) => {
     const b = p.bio ?? ({} as PoolPlayer['bio']), id = `${view}:${team}:${p.name}`
-    const act = !mine ? '' : view === 'roster' && !up.has(p.name) ? '' : up.has(p.name) ? `<button class="small" data-down="${esc(p.name)}">Send down</button>` : canCallUp(b) ? `<button class="small" data-up="${esc(p.name)}">Call up</button>` : signOpen && isUnsigned(f, p, team) ? signButton(p) : ''
+    const act = faOpen ? faButton(p) : !mine ? '' : view === 'roster' && !up.has(p.name) ? '' : up.has(p.name) ? `<button class="small" data-down="${esc(p.name)}">Send down</button>` : canCallUp(b) ? `<button class="small" data-up="${esc(p.name)}">Call up</button>` : signOpen && isUnsigned(f, p, team) ? signButton(p) : ''
     const now = b.team ? `${esc(b.team)}${b.league ? ` <span class="note">${esc(b.league)}</span>` : ''}` : '<span class="note">unsigned</span>'
     return `<tr class="pool-row${open.has(id) ? ' open' : ''}" data-open="${esc(id)}">
-      <td class="note">${numbered ? jerseyOf(p) : rank.get(p)}</td><td><b>${esc(p.name)}</b>${up.has(p.name) ? ` <span class="pool-up">${view === 'roster' ? 'called up' : 'on the roster'}</span>` : ''}</td>${mine ? `<td class="pool-act">${act}</td>` : ''}<td>${p.role === 'G' ? 'G' : esc(b.position ?? p.role)}</td><td>${b.age ?? '-'}</td>
+      <td class="note">${numbered ? jerseyOf(p) : rank.get(p)}</td><td><b>${esc(p.name)}</b>${up.has(p.name) ? ` <span class="pool-up">${view === 'roster' ? 'called up' : 'on the roster'}</span>` : ''}</td>${acts ? `<td class="pool-act">${act}</td>` : ''}<td>${p.role === 'G' ? 'G' : esc(b.position ?? p.role)}</td><td>${b.age ?? '-'}</td>
       <td>${flagHtml(b.nationality)}</td><td>${heightText(b.height)}</td><td>${b.weight ? `${b.weight}` : '-'}</td>
       <td>${potentialTag(view === 'next' && f.isCollege ? withCollegePotential(b, ovr(p)) : b)}</td><td>${ovr(p)}</td>${where ? `<td>${now}</td>` : ''}
       <td class="note">${view === 'draft' || (view === 'next' && !f.isCollege) ? '' : draftText(b)}</td>${paid ? `<td class="note">${salary(p) ? money(salary(p)) : ''}</td>` : ''}</tr>
-      ${open.has(id) ? `<tr class="pool-bio"><td></td><td colspan="${(mine ? 11 : 10) + (paid ? 1 : 0) + (where ? 1 : 0)}">${bioHtml(b, p.role === 'G', extra ? 'NHL' : (f.league.name ?? '').replace(/\s*\d{4}-\d{2,4}\s*/g, ' ').trim() || 'league', Number(f.structure.season?.slice(0, 4)) || undefined)}</td></tr>` : ''}`
+      ${open.has(id) ? `<tr class="pool-bio"><td></td><td colspan="${(acts ? 11 : 10) + (paid ? 1 : 0) + (where ? 1 : 0)}">${bioHtml(b, p.role === 'G', extra ? 'NHL' : (f.league.name ?? '').replace(/\s*\d{4}-\d{2,4}\s*/g, ' ').trim() || 'league', Number(f.structure.season?.slice(0, 4)) || undefined)}</td></tr>` : ''}`
   }
   el.innerHTML = `<div class="box">
     ${extra ? `<p class="note">${esc(extra.leagueName)} ${esc(extra.season)}, from ${esc(extra.source)}</p>` : ''}${hasNext ? viewButtons(f, !!extra) : ''}
@@ -111,7 +124,7 @@ export function renderPoolsPage(el: HTMLElement, f: Franchise, game: GameConfig,
       <span class="note">${shown.length} players - click one for his biography</span>
     </div>
     <p id="pool-msg" class="pool-msg">${said}</p>
-    <div class="pool-table"><table><thead><tr>${head('num', '#')}${head('name', 'Player')}${mine ? '<th></th>' : ''}${head('pos', 'Pos')}${head('age', 'Age')}${head('nat', 'Nat')}${head('ht', 'Ht')}${head('wt', 'Wt')}${head('pot', 'Pot')}${head('ovr', 'Ovr', 'NHL 94 overall')}${where ? head('team', 'Plays for') : ''}${view === 'draft' || (view === 'next' && !f.isCollege) ? '<th></th>' : head('draft', 'Drafted')}${paid ? head('sal', 'Salary') : ''}</tr></thead>
+    <div class="pool-table"><table><thead><tr>${head('num', '#')}${head('name', 'Player')}${acts ? '<th></th>' : ''}${head('pos', 'Pos')}${head('age', 'Age')}${head('nat', 'Nat')}${head('ht', 'Ht')}${head('wt', 'Wt')}${head('pot', 'Pot')}${head('ovr', 'Ovr', 'NHL 94 overall')}${where ? head('team', 'Plays for') : ''}${view === 'draft' || (view === 'next' && !f.isCollege) ? '<th></th>' : head('draft', 'Drafted')}${paid ? head('sal', 'Salary') : ''}</tr></thead>
       <tbody>${shown.map(row).join('')}</tbody></table></div></div>`
   el.querySelectorAll<HTMLButtonElement>('[data-view]').forEach((b) => b.addEventListener('click', () => { view = b.dataset.view as View; redraw() }))
   // A heading sorts by its column; again, the other way; a third time, back to the list's order.
@@ -139,6 +152,17 @@ export function renderPoolsPage(el: HTMLElement, f: Franchise, game: GameConfig,
     if (!await ask(`Sign ${p.name} to an entry-level deal: ${money(t.salary)} a year for ${t.years} year${t.years > 1 ? 's' : ''}, from this season?${can.over ? ' That puts you over this season\'s budget.' : ''} He joins your AHL club. It's final.`, 'Sign him')) return
     signProspect(c, team, p, false)
     void f.persist(); note = `${p.name} signed: ${money(t.salary)} x ${t.years}. Call him up when you want him on the roster.`; redraw()
+  }))
+  el.querySelectorAll<HTMLButtonElement>('[data-sign-fa]').forEach((b) => b.addEventListener('click', async (ev) => {
+    ev.stopPropagation()
+    const p = list.find((x) => x.name === b.dataset.signFa)
+    if (!p) return
+    const c = tctx(), can = canSignFa(c, p)
+    if (!can.ok) { el.querySelector('#pool-msg')!.textContent = can.why ?? 'You can\'t sign him.'; return }
+    const salary = money(faSalary(c, p))
+    if (!await ask(`Sign ${p.name} for the rest of the season at ${salary}?${can.over ? ' That puts you over this season\'s budget.' : ''} It's final.`, 'Sign him')) return
+    const why = signFa(c, p)
+    void f.persist(); note = `${esc(p.name)} signed for ${salary}. ${why ? `He's with your AHL club: ${esc(why)}` : 'He\'s on your roster: put him in your lines under Lines.'}`; redraw()
   }))
   el.querySelectorAll<HTMLButtonElement>('[data-down]').forEach((b) => b.addEventListener('click', (ev) => {
     ev.stopPropagation()

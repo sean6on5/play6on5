@@ -194,8 +194,8 @@ export async function applyRealLeague(f: Franchise, next: NextSeason, lookFor: L
   const po = realNhlPlayoffs(season)
   if (ls && po) {
     const label = playoffLabel(po.format, po.teams)
-    if (label !== playoffLabel(ls.playoffFormat, ls.playoffTeams) || JSON.stringify(po.rounds) !== JSON.stringify(ls.roundFormats.slice(0, po.rounds.length))) changes.push(`The playoffs: ${label}.`)
-    f.save.leagueSettings = { ...ls, playoffFormat: po.format, playoffTeams: po.teams, reseed: po.reseed, roundFormats: [...po.rounds, ...Array(6).fill('bo7')].slice(0, 6), playoffSites: [] }
+    if (ls.mcintyre || label !== playoffLabel(ls.playoffFormat, ls.playoffTeams) || JSON.stringify(po.rounds) !== JSON.stringify(ls.roundFormats.slice(0, po.rounds.length))) changes.push(`The playoffs: ${label}.`)
+    f.save.leagueSettings = { ...ls, playoffFormat: po.format, playoffTeams: po.teams, reseed: po.reseed, mcintyre: false, roundFormats: [...po.rounds, ...Array(6).fill('bo7')].slice(0, 6), playoffSites: [] }
   }
   const ties = realNhlTies(season)
   if (ties) {
